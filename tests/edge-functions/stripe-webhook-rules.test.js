@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {
   subscriptionRole, updatedTarget, deletedAction, paymentSucceededUpdate, paymentFailedColumn, invoiceIsAddOn,
+  invoiceSubscriptionId,
 } from '../../supabase/functions/_shared/stripe-webhook-rules.ts'
 
 const root = path.resolve(__dirname, '../..')
@@ -70,6 +71,27 @@ describe('what each event may change', () => {
     expect(invoiceIsAddOn({}, isAddOn)).toBe(false)
     expect(invoiceIsAddOn(null, isAddOn)).toBe(false)
   })
+  // Plan tingly-beaming-owl (2026-11-26): the new account's endpoint can't be put on 2023-10-16,
+  // and API 2025-03-31 moved both fields. Both shapes must work.
+  it('invoiceIsAddOn also reads the newer line shape (pricing.price_details.price)', () => {
+    const isAddOn = (id) => id === 'price_rp'
+    expect(invoiceIsAddOn({ lines: { data: [{ pricing: { price_details: { price: 'price_rp' } } }] } }, isAddOn)).toBe(true)
+    expect(invoiceIsAddOn({ lines: { data: [{ pricing: { price_details: { price: { id: 'price_rp' } } } }] } }, isAddOn)).toBe(true)
+    expect(invoiceIsAddOn({ lines: { data: [{ pricing: { price_details: { price: 'price_growth' } } }] } }, isAddOn)).toBe(false)
+    expect(invoiceIsAddOn({ lines: { data: [{ price: null, pricing: null }] } }, isAddOn)).toBe(false)
+  })
+  it('invoiceSubscriptionId: old field, newer parent field, expanded objects, one-time invoices', () => {
+    expect(invoiceSubscriptionId({ subscription: 'sub_main' })).toBe('sub_main')
+    expect(invoiceSubscriptionId({ subscription: { id: 'sub_main' } })).toBe('sub_main')
+    expect(invoiceSubscriptionId({ parent: { subscription_details: { subscription: 'sub_main' } } })).toBe('sub_main')
+    expect(invoiceSubscriptionId({ parent: { subscription_details: { subscription: { id: 'sub_main' } } } })).toBe('sub_main')
+    expect(invoiceSubscriptionId({ subscription: null, parent: { subscription_details: { subscription: 'sub_new' } } })).toBe('sub_new')
+    for (const v of [{ subscription: null }, { parent: null }, { parent: { subscription_details: null } }, {}, null, undefined]) {
+      expect(invoiceSubscriptionId(v)).toBe(null)
+    }
+    // the role it feeds: a newer-shape invoice for the org's plan is still the plan
+    expect(subscriptionRole(invoiceSubscriptionId({ parent: { subscription_details: { subscription: 'sub_main' } } }), ORG, false)).toBe('main')
+  })
   it('a lifetime org re-buying Royalty Pro: an early paid invoice is the add-on, never the plan', () => {
     // checkout.session.completed hasn't stored the new add-on id yet; the old one is on record.
     const org = { stripe_subscription_id: null, royalty_pro_subscription_id: 'sub_rp_old' }
@@ -120,13 +142,14 @@ describe('stripe-webhook/index.ts uses the rules', () => {
   it('invoice.payment_succeeded no longer writes active unconditionally', () => {
     const s = section('invoice.payment_succeeded')
     expect(s).toMatch(/paymentSucceededUpdate\(paidRole, invoice\.amount_paid\)/)
-    expect(s).toMatch(/subscriptionRole\(invoice\.subscription as string \| null, org,\s*invoiceIsAddOn\(invoice,/)
+    expect(s).toMatch(/subscriptionRole\(invoiceSubscriptionId\(invoice\), org,\s*invoiceIsAddOn\(invoice,/)
     expect(s).not.toMatch(/subscription_status: 'active'/)
   })
   it('invoice.payment_failed marks the column for the subscription that failed', () => {
     const s = section('invoice.payment_failed')
     expect(s).toMatch(/paymentFailedColumn\(failedRole\)/)
-    expect(s).toMatch(/subscriptionRole\(invoice\.subscription as string \| null, org, invoiceIsAddOn\(invoice, isAddOnInvoice\)\)/)
+    expect(s).toMatch(/subscriptionRole\(invoiceSubscriptionId\(invoice\), org, invoiceIsAddOn\(invoice, isAddOnInvoice\)\)/)
+    expect(src).not.toMatch(/invoice\.subscription\b/)
     expect(s).toMatch(/\[failedColumn\]: 'past_due'/)
   })
   it('keeps verify_jwt = false pinned in config.toml (Stripe signs, it has no JWT)', () => {

@@ -4,7 +4,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import Stripe from 'https://esm.sh/stripe@14.14.0?target=deno'
-import { decide, REFUSAL_MESSAGES, safeReturnUrl } from '../_shared/checkout-rules.ts'
+import {
+  decide, REFUSAL_MESSAGES, safeReturnUrl, isMissingInStripe, stripeConflict, sessionsToExpire,
+} from '../_shared/checkout-rules.ts'
+import { PRICES, ADDON_PRICE_IDS } from '../_shared/stripe-prices.ts'
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') as string, {
   apiVersion: '2023-10-16',
@@ -13,23 +16,6 @@ const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') as string, {
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-
-// Price IDs (public, safe to include) - Updated Feb 11, 2026 (LIVE MODE)
-const PRICES: Record<string, string> = {
-  // SMB subscription tiers (matches plan-limits.js) - Starter/Growth/Scale. LIVE IDs created 2026-07-22.
-  // Old pro_*/max_* CHECKOUT keys intentionally removed to block NEW signups on the $299/$749 prices.
-  starter_monthly: 'price_1Tw1zTGNy14i1og8ph2ry11H', // $19.99/mo
-  starter_annual:  'price_1Tw1zUGNy14i1og8g2c0mYyd',  // $191.90/yr ($15.99/mo) - 20% off
-  growth_monthly:  'price_1Tw1zUGNy14i1og8Kvd7XmNy',  // $39.99/mo
-  growth_annual:   'price_1Tw1zVGNy14i1og8Nij2gkJW',   // $383.90/yr ($31.99/mo) - 20% off
-  scale_monthly:   'price_1Tw1zWGNy14i1og89Xtfieg1',   // $79.99/mo
-  scale_annual:    'price_1Tw1zWGNy14i1og8YbHmyYst',    // $767.90/yr ($63.99/mo) - 20% off
-  // Royalty Pro add-on for LTD users
-  royalty_pro_monthly: 'price_1SyfQGGNy14i1og8jvmoWMxo', // $79/mo (Note: plan-limits says $79, not $49)
-  // Messaging bundles (one-time purchases) - LIVE MODE Feb 11, 2026
-  sms_bundle_100: 'price_1Szjh5GNy14i1og8ayU6WOOU',    // $15 for 100 SMS
-  email_bundle_5000: 'price_1SzjjAGNy14i1og8H1uJPCYD', // $10 for 5,000 emails
-}
 
 // Allow production and local development origins
 const allowedOrigins = ['https://royaltyapp.ai', 'http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175', 'http://localhost:5176'];
@@ -137,6 +123,35 @@ Deno.serve(async (req) => {
 
     let customerId = org.stripe_customer_id
 
+    // A customer ID from the old Stripe account (Language App AI, before 2026-11-26) doesn't exist
+    // in Royalty's account: drop it, so a new one is made and saved below.
+    if (customerId) {
+      try {
+        const existing = await stripe.customers.retrieve(customerId)
+        if (isMissingInStripe(existing)) customerId = null
+      } catch (err) {
+        if (!isMissingInStripe(err)) throw err
+        console.log(`Organization ${organizationId}: customer ${customerId} is not in this Stripe account; making a new one`)
+        customerId = null
+      }
+    }
+
+    // One running plan per org, asked of Stripe (the org row only changes when the webhook lands),
+    // and only one open plan checkout: a second tab's session is expired before this one is made.
+    if (customerId && (decision.kind === 'tier' || decision.kind === 'addon')) {
+      const subs = await stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 100 })
+      if (stripeConflict(decision.kind, subs.data, ADDON_PRICE_IDS)) {
+        return new Response(
+          JSON.stringify({ error: REFUSAL_MESSAGES.already_subscribed, code: 'already_subscribed' }),
+          { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+      const open = await stripe.checkout.sessions.list({ customer: customerId, status: 'open', limit: 100 })
+      for (const id of sessionsToExpire(open.data)) {
+        await stripe.checkout.sessions.expire(id)
+      }
+    }
+
     // Create Stripe customer if doesn't exist
     if (!customerId) {
       const customer = await stripe.customers.create({
@@ -191,8 +206,8 @@ Deno.serve(async (req) => {
         purchase_type: isBundle ? 'bundle' : 'subscription',
         bundle_type: isBundle ? priceKey : undefined,
       },
-      // Automatic tax calculation based on customer location
-      automatic_tax: { enabled: true },
+      // No automatic_tax: Stripe Tax isn't set up in Royalty's account, and asking for it fails
+      // every checkout there (plan tingly-beaming-owl D3). Turn it back on once it is.
       tax_id_collection: { enabled: true },
       // Allow manual promo codes at checkout, but if we have a server-side code, use that instead
       ...(stripeCouponId

@@ -4,6 +4,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import Stripe from 'https://esm.sh/stripe@14.14.0?target=deno'
+import { isMissingInStripe, safeReturnUrl } from '../_shared/checkout-rules.ts'
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') as string, {
   apiVersion: '2023-10-16',
@@ -97,14 +98,26 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Determine return URL
-    const origin = req.headers.get('origin') || 'https://royaltyapp.ai'
+    // Return only to our own pages
+    const requestOrigin = req.headers.get('origin') || ''
+    const origin = allowedOrigins.includes(requestOrigin) ? requestOrigin : 'https://royaltyapp.ai'
 
-    // Create portal session
-    const session = await stripe.billingPortal.sessions.create({
-      customer: org.stripe_customer_id,
-      return_url: returnUrl || `${origin}/app/settings.html`,
-    })
+    // Create portal session. A customer from the old Stripe account (Language App AI, before
+    // 2026-11-26) isn't in Royalty's account: that org has no billing here yet.
+    let session
+    try {
+      session = await stripe.billingPortal.sessions.create({
+        customer: org.stripe_customer_id,
+        return_url: safeReturnUrl(returnUrl, allowedOrigins, `${origin}/app/settings.html`),
+      })
+    } catch (err) {
+      if (!isMissingInStripe(err)) throw err
+      console.log(`Organization ${organizationId}: customer ${org.stripe_customer_id} is not in this Stripe account`)
+      return new Response(
+        JSON.stringify({ error: 'No billing account yet. Choose a plan first.', code: 'no_billing_account' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
 
     return new Response(
       JSON.stringify({ url: session.url }),
@@ -112,9 +125,10 @@ Deno.serve(async (req) => {
     )
 
   } catch (error) {
+    // Details stay in the function log; Stripe's own text can name the (masked) secret key.
     console.error('Error creating portal session:', error)
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: 'Billing is unavailable right now. Please try again in a few minutes.', code: 'billing_unavailable' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   }

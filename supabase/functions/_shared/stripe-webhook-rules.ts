@@ -50,12 +50,43 @@ export function updatedTarget(role: SubscriptionRole, status?: string | null): '
   return null
 }
 
+// Invoice fields moved in Stripe API 2025-03-31 ("basil"): invoice.subscription became
+// invoice.parent.subscription_details.subscription, and a line's price became
+// line.pricing.price_details.price. Royalty's webhook endpoint is on 2025-02-24.acacia (the oldest
+// the dashboard offers, 2026-11-26), which still has the old fields; reading both means a later
+// endpoint version can't silently stop these handlers from finding the subscription.
+
+type IdOrObject = string | { id?: string | null } | null | undefined
+
+type InvoiceLite = {
+  subscription?: IdOrObject
+  parent?: { subscription_details?: { subscription?: IdOrObject } | null } | null
+  lines?: {
+    data?: Array<{
+      price?: { id?: string | null } | null
+      pricing?: { price_details?: { price?: IdOrObject } | null } | null
+    } | null> | null
+  } | null
+} | null | undefined
+
+function idOf(v: IdOrObject): string | null {
+  if (!v) return null
+  if (typeof v === 'string') return v
+  return v.id || null
+}
+
+/** The subscription an invoice belongs to, in either API shape; null for a one-time invoice. */
+export function invoiceSubscriptionId(invoice: InvoiceLite): string | null {
+  return idOf(invoice?.subscription) ?? idOf(invoice?.parent?.subscription_details?.subscription) ?? null
+}
+
 /** The add-on flag for an invoice, from its first line's price (the invoice handlers have no other). */
 export function invoiceIsAddOn(
-  invoice: { lines?: { data?: Array<{ price?: { id?: string } | null }> } } | null | undefined,
+  invoice: InvoiceLite,
   isAddOnPrice: (priceId: string) => boolean,
 ): boolean {
-  const priceId = invoice?.lines?.data?.[0]?.price?.id
+  const line = invoice?.lines?.data?.[0]
+  const priceId = idOf(line?.price) ?? idOf(line?.pricing?.price_details?.price)
   return !!priceId && isAddOnPrice(priceId)
 }
 

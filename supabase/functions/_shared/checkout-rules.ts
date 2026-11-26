@@ -121,6 +121,56 @@ export const REFUSAL_MESSAGES: Record<string, string> = {
   royalty_pro_ltd_only: 'Royalty Pro is an add-on for lifetime-deal accounts.',
 }
 
+// ── Plan tingly-beaming-owl (2026-11-26): Royalty's own Stripe account ─────────────────────────
+
+/**
+ * Stripe's answer for an object this account doesn't have: an error with code `resource_missing`
+ * (a customer or subscription made in the old Language App AI account) or a customer marked deleted.
+ */
+export function isMissingInStripe(errOrCustomer: unknown): boolean {
+  if (!errOrCustomer || typeof errOrCustomer !== 'object') return false
+  const o = errOrCustomer as { code?: unknown; deleted?: unknown; raw?: { code?: unknown } }
+  return o.deleted === true || o.code === 'resource_missing' || o.raw?.code === 'resource_missing'
+}
+
+export type StripeSubscriptionLite = {
+  status?: string | null
+  items?: { data?: Array<{ price?: { id?: string | null } | null }> | null } | null
+}
+
+/**
+ * True when Stripe already holds a running subscription that this checkout would duplicate.
+ * A plan checkout conflicts with any live plan subscription (one that isn't the add-on); an
+ * add-on checkout conflicts with a live add-on subscription. Stripe is asked, not the org row,
+ * because the row only changes when the webhook lands.
+ */
+export function stripeConflict(
+  kind: CheckoutKind | null,
+  subscriptions: StripeSubscriptionLite[],
+  addonPriceIds: Set<string>,
+): boolean {
+  if (kind !== 'tier' && kind !== 'addon') return false
+  return (subscriptions || []).some((sub) => {
+    if (!isLiveStatus(sub?.status)) return false
+    return (sub.items?.data || []).some((item) => {
+      const isAddon = addonPriceIds.has(String(item?.price?.id || ''))
+      return kind === 'addon' ? isAddon : !isAddon
+    })
+  })
+}
+
+export type CheckoutSessionLite = { id: string; status?: string | null; mode?: string | null }
+
+/**
+ * Open subscription Checkout Sessions to expire before a new plan or add-on checkout, so a
+ * second browser tab can't complete one too. One-time bundle sessions are left alone.
+ */
+export function sessionsToExpire(sessions: CheckoutSessionLite[]): string[] {
+  return (sessions || [])
+    .filter((s) => s && s.status === 'open' && s.mode === 'subscription')
+    .map((s) => s.id)
+}
+
 /**
  * Keep a client-supplied return URL only when it points back at an allowed origin.
  * Anything else falls back to `fallback`, so a checkout can never send someone off-site.

@@ -321,11 +321,6 @@ const IntelligencePage = (function() {
                 }
             }
 
-            // Step 4 (index 3): Create automations from selected plans
-            if (i === 3 && appCreationResult?.success && appCreationResult.app) {
-                await createAutomationsFromSelectedPlans(appCreationResult.app.id, onboardingData);
-            }
-
             // Update progress bar
             setProgress(progressSteps[i] || 100);
 
@@ -366,37 +361,6 @@ const IntelligencePage = (function() {
         // Load recommendations in background
         loadRecommendations();
         updateStats();
-    }
-
-    // Create automations from the user's selected plans
-    async function createAutomationsFromSelectedPlans(appId, onboardingData) {
-        const selectedPlans = onboardingData?.selectedPlans || [];
-        if (selectedPlans.length === 0) return;
-
-        for (const planId of selectedPlans) {
-            // Look up template info (templates-library.js is loaded globally)
-            const template = (typeof getTemplateById === 'function') ? getTemplateById(planId) : null;
-            if (!template) continue;
-
-            try {
-                await supabase.from('automations').insert({
-                    organization_id: organizationId,
-                    name: template.name,
-                    description: template.description,
-                    type: template.type || 'email',
-                    trigger_type: 'schedule',
-                    is_active: true,
-                    settings: {
-                        created_from: 'onboarding',
-                        template_id: planId,
-                        frequency: template.frequency || 'daily',
-                        ...(template.config || {})
-                    }
-                });
-            } catch (err) {
-                console.error('Error creating automation for', planId, err);
-            }
-        }
     }
 
     // Lightweight canvas particle system for loading screen

@@ -11,8 +11,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {
   decide, kindOf, hasLiveSubscription, neverSubscribed, neverHadAddon, safeReturnUrl,
-  REFUSAL_MESSAGES, TRIAL_DAYS,
+  REFUSAL_MESSAGES, TRIAL_DAYS, isMissingInStripe, stripeConflict, sessionsToExpire,
 } from '../../supabase/functions/_shared/checkout-rules.ts'
+import { PRICES } from '../../supabase/functions/_shared/stripe-prices.ts'
 
 const root = path.resolve(__dirname, '../..')
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8')
@@ -44,9 +45,8 @@ describe('kindOf', () => {
     }
   })
   it('every key in PRICES has a kind (no price slips past decide)', () => {
-    const src = read('supabase/functions/create-checkout-session/index.ts')
-    const block = src.slice(src.indexOf('const PRICES'), src.indexOf('}', src.indexOf('const PRICES')))
-    const keys = [...block.matchAll(/^\s*([a-z_0-9]+):\s*'price_/gm)].map((m) => m[1])
+    // PRICES lives in _shared/stripe-prices.ts since plan tingly-beaming-owl (2026-11-26)
+    const keys = Object.keys(PRICES)
     expect(keys.length).toBe(9)
     for (const k of keys) expect(kindOf(k), k).not.toBe(null)
   })
@@ -200,5 +200,98 @@ describe('create-checkout-session uses decide()', () => {
   it('keeps verify_jwt = true in config.toml', () => {
     const cfg = read('supabase/config.toml')
     expect(cfg).toMatch(/\[functions\.create-checkout-session\]\s*\nenabled = true\s*\nverify_jwt = true/)
+  })
+})
+
+// ── Plan tingly-beaming-owl (2026-11-26): Royalty's own Stripe account ──────────────────────────
+
+describe('isMissingInStripe: an object the new account does not have', () => {
+  it('true for resource_missing (as Stripe errors carry it) and for a deleted customer', () => {
+    expect(isMissingInStripe({ type: 'StripeInvalidRequestError', code: 'resource_missing', statusCode: 404 })).toBe(true)
+    expect(isMissingInStripe({ raw: { code: 'resource_missing' } })).toBe(true)
+    expect(isMissingInStripe({ id: 'cus_1', object: 'customer', deleted: true })).toBe(true)
+  })
+  it('false for everything else, so other failures still surface', () => {
+    expect(isMissingInStripe({ type: 'StripeAuthenticationError', code: 'api_key_expired' })).toBe(false)
+    expect(isMissingInStripe({ id: 'cus_1', object: 'customer' })).toBe(false)
+    expect(isMissingInStripe(new Error('network'))).toBe(false)
+    for (const v of [null, undefined, 'resource_missing', 404]) expect(isMissingInStripe(v)).toBe(false)
+  })
+})
+
+describe('stripeConflict: two checkouts at once', () => {
+  const ADDON = new Set(['price_addon_new', 'price_addon_old'])
+  const sub = (status, ...prices) => ({ status, items: { data: prices.map((id) => ({ price: { id } })) } })
+
+  it('a plan checkout is refused while Stripe holds a running plan subscription', () => {
+    for (const status of ['active', 'trialing', 'past_due', 'unpaid', 'incomplete', 'paused']) {
+      expect(stripeConflict('tier', [sub(status, 'price_growth')], ADDON), status).toBe(true)
+    }
+  })
+  it('ended subscriptions and the add-on do not block a plan', () => {
+    for (const status of ['canceled', 'incomplete_expired']) {
+      expect(stripeConflict('tier', [sub(status, 'price_growth')], ADDON), status).toBe(false)
+    }
+    expect(stripeConflict('tier', [sub('active', 'price_addon_new')], ADDON)).toBe(false)
+    expect(stripeConflict('tier', [], ADDON)).toBe(false)
+  })
+  it('an add-on checkout is refused only by a running add-on', () => {
+    expect(stripeConflict('addon', [sub('trialing', 'price_addon_old')], ADDON)).toBe(true)
+    expect(stripeConflict('addon', [sub('active', 'price_growth')], ADDON)).toBe(false)
+    expect(stripeConflict('addon', [sub('canceled', 'price_addon_new')], ADDON)).toBe(false)
+  })
+  it('bundles never conflict; odd shapes do not throw', () => {
+    expect(stripeConflict('bundle', [sub('active', 'price_growth')], ADDON)).toBe(false)
+    expect(stripeConflict(null, [sub('active', 'price_growth')], ADDON)).toBe(false)
+    expect(stripeConflict('tier', [{ status: 'active' }, { status: 'active', items: null }, null], ADDON)).toBe(false)
+    expect(stripeConflict('tier', null, ADDON)).toBe(false)
+  })
+})
+
+describe('sessionsToExpire', () => {
+  it('only open subscription sessions; a bundle checkout in another tab is left alone', () => {
+    expect(sessionsToExpire([
+      { id: 'cs_a', status: 'open', mode: 'subscription' },
+      { id: 'cs_b', status: 'complete', mode: 'subscription' },
+      { id: 'cs_c', status: 'expired', mode: 'subscription' },
+      { id: 'cs_d', status: 'open', mode: 'payment' },
+      { id: 'cs_e', status: 'open', mode: 'subscription' },
+    ])).toEqual(['cs_a', 'cs_e'])
+    expect(sessionsToExpire([])).toEqual([])
+    expect(sessionsToExpire(null)).toEqual([])
+  })
+})
+
+describe('create-checkout-session on the new account', () => {
+  const src = read('supabase/functions/create-checkout-session/index.ts')
+  const at = (s) => src.indexOf(s)
+
+  it('Stripe Tax is off (D3); tax IDs are still collected', () => {
+    expect(src).not.toMatch(/automatic_tax:\s*\{\s*enabled:\s*true/)
+    expect(src).toMatch(/tax_id_collection: \{ enabled: true \}/)
+  })
+
+  it('an old-account customer is dropped and replaced: retrieve, then create and save', () => {
+    const retrieve = at('stripe.customers.retrieve(customerId)')
+    expect(retrieve).toBeGreaterThan(at('decide({ priceKey, org, membership })'))
+    expect(src).toMatch(/if \(isMissingInStripe\(existing\)\) customerId = null/)
+    expect(src).toMatch(/if \(!isMissingInStripe\(err\)\) throw err/)
+    expect(at('stripe.customers.create')).toBeGreaterThan(retrieve)
+    expect(src).toMatch(/\.update\(\{ stripe_customer_id: customerId \}\)/)
+  })
+
+  it('plan and add-on checkouts ask Stripe first: 409 on a running one, then expire open sessions', () => {
+    expect(src).toMatch(/if \(customerId && \(decision\.kind === 'tier' \|\| decision\.kind === 'addon'\)\)/)
+    expect(src).toMatch(/stripe\.subscriptions\.list\(\{ customer: customerId, status: 'all', limit: 100 \}\)/)
+    // the call itself is the condition, and its body is the 409
+    expect(src).toMatch(/\n\s+if \(stripeConflict\(decision\.kind, subs\.data, ADDON_PRICE_IDS\)\) \{\s*\n\s+return new Response\(\s*\n\s+JSON\.stringify\(\{ error: REFUSAL_MESSAGES\.already_subscribed, code: 'already_subscribed' \}\),\s*\n\s+\{ status: 409,/)
+    const conflictAt = at('stripeConflict(decision.kind')
+    const status409 = src.indexOf('status: 409', conflictAt)
+    expect(status409).toBeGreaterThan(conflictAt)
+    expect(status409).toBeLessThan(at('stripe.checkout.sessions.list'))
+    expect(src).toMatch(/stripe\.checkout\.sessions\.list\(\{ customer: customerId, status: 'open', limit: 100 \}\)/)
+    expect(src).toMatch(/for \(const id of sessionsToExpire\(open\.data\)\) \{\s*await stripe\.checkout\.sessions\.expire\(id\)/)
+    // all of it before the new session is made
+    expect(at('stripe.checkout.sessions.expire')).toBeLessThan(at('stripe.checkout.sessions.create'))
   })
 })

@@ -240,9 +240,10 @@ async function loadAppMetrics() {
             currentApp = newApp;
             allApps = [newApp];
 
-            // Seed default rewards and starter automations in background
+            // Seed default rewards in background. (Starter automations were seeded here into
+            // `automations` until 2026-11-26: every insert had failed since a1eb716, and a row with no
+            // project is never listed or run. Lifecycle automations live in automation_definitions.)
             seedDefaultRewards(newApp.id).catch(e => console.error('[Dashboard] Reward seeding error:', e));
-            seedStarterAutomations(currentOrganization.id).catch(e => console.error('[Dashboard] Automation seeding error:', e));
 
             // Seed AI reward proposals based on industry (if onboarding context available)
             const onboardingIndustry = sessionStorage.getItem('onboarding_industry');
@@ -501,53 +502,6 @@ async function seedAiRewardProposals(appId, orgId, industry) {
         if (error) console.error('[Dashboard] Failed to seed reward proposal:', error);
     }
     console.log('[Dashboard] Seeded', proposals.length, 'AI reward proposals for industry:', industry);
-}
-
-// ===== Seed Starter Automations =====
-async function seedStarterAutomations(orgId) {
-    const starters = [
-        {
-            name: 'Welcome Message',
-            description: 'Send a warm welcome email when a new member signs up',
-            type: 'email',
-            trigger_type: 'event',
-            settings: { created_from: 'auto_setup', event_type: 'member_signup', frequency: 'once' }
-        },
-        {
-            name: 'First Visit Bonus',
-            description: 'Reward members with bonus points after their first check-in',
-            type: 'points',
-            trigger_type: 'event',
-            settings: { created_from: 'auto_setup', event_type: 'first_checkin', bonus_points: 25, frequency: 'once' }
-        },
-        {
-            name: 'At-Risk Check-in',
-            description: 'Reach out to members who haven\'t visited in 30 days',
-            type: 'email',
-            trigger_type: 'schedule',
-            settings: { created_from: 'auto_setup', frequency: 'daily', inactive_days: 30 }
-        },
-        {
-            name: 'Win-Back Offer',
-            description: 'Send a special offer to members inactive for 60+ days',
-            type: 'email',
-            trigger_type: 'schedule',
-            settings: { created_from: 'auto_setup', frequency: 'weekly', inactive_days: 60, discount_pct: 20 }
-        }
-    ];
-
-    const automations = starters.map(s => ({
-        organization_id: orgId,
-        ...s,
-        is_active: false // Start inactive so owner can review and activate
-    }));
-
-    const { error } = await supabase
-        .from('automations')
-        .insert(automations);
-
-    if (error) console.error('[Dashboard] Failed to seed automations:', error);
-    else console.log('[Dashboard] Seeded', automations.length, 'starter automations');
 }
 
 // ===== Preview Panel =====

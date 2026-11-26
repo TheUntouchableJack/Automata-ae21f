@@ -1883,6 +1883,7 @@
     "aiSettingsSaved": "AI settings saved!",
     "aiSettingsFailed": "Failed to save AI settings",
     "checkoutCanceled": "Checkout canceled. No charges were made.",
+    "bundlePurchased": "Payment received. Your credits will be added in a moment.",
     "profileSaved": "Profile saved!",
     "profileSaveFailed": "Failed to save profile",
     "invalidImage": "Please upload a valid image (JPG, PNG, GIF, or WebP)",

@@ -20,9 +20,6 @@ let activityLoaded = false;
 // AI Settings state
 let aiSettingsLoaded = false;
 
-// Promo code state
-let appliedPromoCode = null;
-
 // ===== Initialization =====
 async function initSettings() {
     currentUser = await requireAuth();
@@ -428,75 +425,10 @@ function updateUpgradePlansVisibility() {
     upgradeSection.style.display = nothingToBuy ? 'none' : 'block';
 }
 
-// ===== Stripe Checkout =====
-// Stripe publishable key (safe to expose - this is NOT the secret key)
-const STRIPE_PUBLISHABLE_KEY = 'pk_live_51HWGJPGNy14i1og8J56avjT0UdlWrPSUdRRHwUhkVKLnqAb2L4WfMPBj6vMq1X3aKl8WxwOwQvnCXYd8C63sDCXI00TN8OAJgM';
-let stripeInstance = null;
-let embeddedCheckout = null;
-
-function getStripe() {
-    if (!stripeInstance && typeof Stripe !== 'undefined') {
-        stripeInstance = Stripe(STRIPE_PUBLISHABLE_KEY);
-    }
-    return stripeInstance;
-}
-
-async function handleCheckout(plan) {
-    const billingToggle = document.getElementById('billing-toggle');
-    const isAnnual = billingToggle?.checked || false;
-    const priceKey = `${plan}_${isAnnual ? 'annual' : 'monthly'}`;
-
-    const btn = document.querySelector(`.checkout-btn[data-plan="${plan}"]`);
-    const originalText = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = 'Loading...';
-
-    try {
-        const session = await getValidSession();
-        if (!session) {
-            throw new Error('Session expired. Please refresh the page and log in again.');
-        }
-
-        // Request embedded checkout session
-        const response = await fetch(
-            'https://vhpmmfhfwnpmavytoomd.supabase.co/functions/v1/create-checkout-session',
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${session.access_token}`
-                },
-                body: JSON.stringify({
-                    priceKey: priceKey,
-                    organizationId: currentOrganization.id,
-                    embedded: true,
-                    promoCode: appliedPromoCode || undefined
-                })
-            }
-        );
-
-        const data = await response.json();
-
-        if (data.error) {
-            throw new Error(data.error);
-        }
-
-        // Open modal and mount embedded checkout
-        if (data.clientSecret) {
-            await openCheckoutModal(data.clientSecret);
-        }
-
-        btn.disabled = false;
-        btn.innerHTML = originalText;
-
-    } catch (err) {
-        console.error('Checkout error:', err);
-        showToast(err.message || 'Failed to start checkout', 'error');
-        btn.disabled = false;
-        btn.innerHTML = originalText;
-    }
-}
-
+// ===== Messaging bundles: Stripe-hosted checkout =====
+// Plan tingly-beaming-owl (2026-11-26): Royalty moved to its own Stripe account. The embedded
+// checkout that lived here was tied to the old account's publishable key, so bundles now open
+// Stripe's own page (as /app/upgrade.html does for plans) and come back with ?bundle=.
 async function handleBundlePurchase(bundleKey) {
     const btn = document.querySelector(`.bundle-buy-btn[data-bundle="${bundleKey}"]`);
     const originalText = btn.innerHTML;
@@ -509,7 +441,7 @@ async function handleBundlePurchase(bundleKey) {
             throw new Error('Session expired. Please refresh the page and log in again.');
         }
 
-        // Request embedded checkout session for bundle
+        const origin = window.location.origin;
         const response = await fetch(
             'https://vhpmmfhfwnpmavytoomd.supabase.co/functions/v1/create-checkout-session',
             {
@@ -521,178 +453,25 @@ async function handleBundlePurchase(bundleKey) {
                 body: JSON.stringify({
                     priceKey: bundleKey,
                     organizationId: currentOrganization.id,
-                    embedded: true,
-                    promoCode: appliedPromoCode || undefined
+                    embedded: false,
+                    successUrl: `${origin}/app/settings.html?bundle=success`,
+                    cancelUrl: `${origin}/app/settings.html?bundle=canceled`
                 })
             }
         );
 
-        const data = await response.json();
-
-        if (data.error) {
-            throw new Error(data.error);
+        let data = {};
+        try { data = await response.json(); } catch (e) { data = {}; }
+        if (!response.ok || !data.url) {
+            throw new Error(data.error || 'Failed to start checkout');
         }
-
-        // Open modal and mount embedded checkout
-        if (data.clientSecret) {
-            await openCheckoutModal(data.clientSecret);
-        }
-
-        btn.disabled = false;
-        btn.innerHTML = originalText;
-
+        window.location.assign(data.url);
     } catch (err) {
         console.error('Bundle purchase error:', err);
         showToast(err.message || 'Failed to start checkout', 'error');
         btn.disabled = false;
         btn.innerHTML = originalText;
     }
-}
-
-async function openCheckoutModal(clientSecret) {
-    const modal = document.getElementById('checkout-modal');
-    const container = document.getElementById('checkout-container');
-
-    // Show modal with loading state
-    modal.style.display = 'flex';
-    document.body.style.overflow = 'hidden';
-
-    try {
-        const stripe = getStripe();
-
-        // Destroy previous checkout if exists
-        if (embeddedCheckout) {
-            embeddedCheckout.destroy();
-        }
-
-        // Initialize embedded checkout
-        embeddedCheckout = await stripe.initEmbeddedCheckout({
-            clientSecret,
-            onComplete: handleCheckoutComplete
-        });
-
-        // Clear container and mount checkout
-        container.innerHTML = '';
-        embeddedCheckout.mount(container);
-
-    } catch (err) {
-        console.error('Error mounting checkout:', err);
-        showToast('Failed to load checkout form', 'error');
-        closeCheckoutModal();
-    }
-}
-
-function closeCheckoutModal() {
-    const modal = document.getElementById('checkout-modal');
-    modal.style.display = 'none';
-    document.body.style.overflow = '';
-
-    // Destroy embedded checkout
-    if (embeddedCheckout) {
-        embeddedCheckout.destroy();
-        embeddedCheckout = null;
-    }
-
-    // Reset container to loading state
-    const container = document.getElementById('checkout-container');
-    container.innerHTML = `
-        <div class="checkout-loading">
-            <div class="loading-spinner"></div>
-            <p>Loading checkout...</p>
-        </div>
-    `;
-
-    // Reset promo code state
-    appliedPromoCode = null;
-    const promoInput = document.getElementById('checkout-promo-code');
-    const promoStatus = document.getElementById('promo-status');
-    if (promoInput) {
-        promoInput.value = '';
-        promoInput.classList.remove('valid', 'invalid');
-    }
-    if (promoStatus) {
-        promoStatus.textContent = '';
-        promoStatus.className = 'promo-status';
-    }
-}
-
-async function validatePromoCode() {
-    const promoInput = document.getElementById('checkout-promo-code');
-    const promoStatus = document.getElementById('promo-status');
-    const applyBtn = document.getElementById('apply-promo-btn');
-    const code = promoInput?.value?.trim().toUpperCase();
-
-    if (!code) {
-        promoStatus.textContent = 'Please enter a code';
-        promoStatus.className = 'promo-status invalid';
-        return;
-    }
-
-    // Show checking state
-    promoStatus.textContent = 'Checking...';
-    promoStatus.className = 'promo-status checking';
-    applyBtn.disabled = true;
-
-    try {
-        const session = await getValidSession();
-        if (!session) {
-            throw new Error('Not authenticated');
-        }
-
-        // Call the RPC function to validate the code
-        const { data, error } = await supabase.rpc('check_appsumo_code', {
-            code_to_check: code
-        });
-
-        if (error) throw error;
-
-        if (data.valid) {
-            // Handle based on code type
-            if (data.code_type === 'appsumo') {
-                // AppSumo codes should be redeemed on /app/redeem.html, not checkout
-                promoInput.classList.add('invalid');
-                promoInput.classList.remove('valid');
-                promoStatus.textContent = 'AppSumo codes must be redeemed on the Redeem page';
-                promoStatus.className = 'promo-status invalid';
-                appliedPromoCode = null;
-            } else {
-                // Tester/promo code - save for checkout
-                promoInput.classList.add('valid');
-                promoInput.classList.remove('invalid');
-                const discountText = data.discount_percent ? `${data.discount_percent}% off` : 'Discount applied';
-                promoStatus.textContent = `${discountText} will be applied at checkout`;
-                promoStatus.className = 'promo-status valid';
-                appliedPromoCode = code;
-            }
-        } else {
-            promoInput.classList.add('invalid');
-            promoInput.classList.remove('valid');
-            promoStatus.textContent = data.error || 'Invalid code';
-            promoStatus.className = 'promo-status invalid';
-            appliedPromoCode = null;
-        }
-    } catch (err) {
-        console.error('Error validating promo code:', err);
-        promoInput.classList.add('invalid');
-        promoStatus.textContent = 'Error checking code';
-        promoStatus.className = 'promo-status invalid';
-        appliedPromoCode = null;
-    } finally {
-        applyBtn.disabled = false;
-    }
-}
-
-async function handleCheckoutComplete() {
-    // Close modal
-    closeCheckoutModal();
-
-    // Show success message
-    showToast(window.t ? window.t('toasts.subscriptionActivated') : 'Subscription activated! Welcome to your new plan.', 'success');
-    celebrate();
-
-    // Reload organization data to reflect new plan
-    await loadOrganization();
-    renderPlan();
 }
 
 async function handleManageBilling() {
@@ -1345,22 +1124,6 @@ function setupEventListeners() {
         loadActivityLogs(false);
     });
 
-    // Stripe checkout buttons
-    document.querySelectorAll('.checkout-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            handleCheckout(btn.dataset.plan);
-        });
-    });
-
-    // Billing toggle (monthly/annual)
-    document.getElementById('billing-toggle')?.addEventListener('change', (e) => {
-        const isAnnual = e.target.checked;
-        document.querySelectorAll('.price-amount').forEach(el => {
-            const price = isAnnual ? el.dataset.annual : el.dataset.monthly;
-            el.textContent = `$${price}`;
-        });
-    });
-
     // Manage billing button
     document.getElementById('manage-billing-btn')?.addEventListener('click', handleManageBilling);
 
@@ -1380,49 +1143,6 @@ function setupEventListeners() {
         });
     });
 
-    // Checkout modal close button
-    document.getElementById('checkout-close-btn')?.addEventListener('click', closeCheckoutModal);
-
-    // Close modal on overlay click
-    document.getElementById('checkout-modal')?.addEventListener('click', (e) => {
-        if (e.target.id === 'checkout-modal') {
-            closeCheckoutModal();
-        }
-    });
-
-    // Close modal on Escape key
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && document.getElementById('checkout-modal')?.style.display === 'flex') {
-            closeCheckoutModal();
-        }
-    });
-
-    // Promo code handling
-    const promoInput = document.getElementById('checkout-promo-code');
-    const applyPromoBtn = document.getElementById('apply-promo-btn');
-    const promoStatus = document.getElementById('promo-status');
-
-    if (promoInput && applyPromoBtn) {
-        // Apply promo code on button click
-        applyPromoBtn.addEventListener('click', () => validatePromoCode());
-
-        // Apply promo code on Enter key
-        promoInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                validatePromoCode();
-            }
-        });
-
-        // Clear status on input change
-        promoInput.addEventListener('input', () => {
-            promoInput.classList.remove('valid', 'invalid');
-            promoStatus.textContent = '';
-            promoStatus.className = 'promo-status';
-            appliedPromoCode = null;
-        });
-    }
-
     // AI Settings
     document.getElementById('save-ai-settings-btn')?.addEventListener('click', handleSaveAISettings);
     document.getElementById('ai-confidence-slider')?.addEventListener('input', handleConfidenceSliderChange);
@@ -1435,6 +1155,16 @@ function setupEventListeners() {
         // Clean up URL
         window.history.replaceState({}, document.title, window.location.pathname);
     } else if (urlParams.get('canceled') === 'true') {
+        showToast(window.t ? window.t('toasts.checkoutCanceled') : 'Checkout canceled. No charges were made.', 'info');
+        window.history.replaceState({}, document.title, window.location.pathname);
+    } else if (urlParams.get('bundle') === 'success') {
+        // Back from Stripe's page: the webhook adds the credits, usually within seconds.
+        switchTab('plan');
+        showToast(window.t ? window.t('toasts.bundlePurchased') : 'Payment received. Your credits will be added in a moment.', 'success');
+        celebrate();
+        window.history.replaceState({}, document.title, window.location.pathname);
+    } else if (urlParams.get('bundle') === 'canceled') {
+        switchTab('plan');
         showToast(window.t ? window.t('toasts.checkoutCanceled') : 'Checkout canceled. No charges were made.', 'info');
         window.history.replaceState({}, document.title, window.location.pathname);
     }

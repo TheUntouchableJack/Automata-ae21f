@@ -4,6 +4,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import Stripe from 'https://esm.sh/stripe@14.14.0?target=deno'
+import { isMissingInStripe } from '../_shared/checkout-rules.ts'
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') as string, {
   apiVersion: '2023-10-16',
@@ -93,8 +94,18 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Get current subscription from Stripe
-    const subscription = await stripe.subscriptions.retrieve(org.stripe_subscription_id)
+    // Get current subscription from Stripe. One from the old Stripe account (Language App AI,
+    // before 2026-11-26) isn't in Royalty's account, so there is nothing here to cancel.
+    let subscription
+    try {
+      subscription = await stripe.subscriptions.retrieve(org.stripe_subscription_id)
+    } catch (err) {
+      if (!isMissingInStripe(err)) throw err
+      return new Response(
+        JSON.stringify({ error: 'No active subscription found' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
 
     if (subscription.status === 'canceled') {
       return new Response(
@@ -159,9 +170,10 @@ Deno.serve(async (req) => {
     }
 
   } catch (error) {
+    // Details stay in the function log; Stripe's own text can name the (masked) secret key.
     console.error('Error managing subscription:', error)
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: 'Billing is unavailable right now. Please try again in a few minutes.', code: 'billing_unavailable' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   }

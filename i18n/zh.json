@@ -1575,6 +1575,7 @@
     "aiSettingsSaved": "AI settings saved!",
     "aiSettingsFailed": "Failed to save AI settings",
     "checkoutCanceled": "Checkout canceled. No charges were made.",
+    "bundlePurchased": "已收到付款。您的额度稍后即会到账。",
     "profileSaved": "Profile saved!",
     "profileSaveFailed": "Failed to save profile",
     "invalidImage": "Please upload a valid image (JPG, PNG, GIF, or WebP)",

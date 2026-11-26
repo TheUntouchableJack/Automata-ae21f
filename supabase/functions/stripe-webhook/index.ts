@@ -6,7 +6,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import Stripe from 'https://esm.sh/stripe@14.14.0?target=deno'
 import {
   subscriptionRole, updatedTarget, deletedAction, paymentSucceededUpdate, paymentFailedColumn, invoiceIsAddOn,
+  invoiceSubscriptionId,
 } from '../_shared/stripe-webhook-rules.ts'
+import { PRICE_TO_TIER } from '../_shared/stripe-prices.ts'
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') as string, {
   apiVersion: '2023-10-16',
@@ -17,26 +19,7 @@ const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET')!
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 
-// Map Stripe price IDs to plan tiers - LIVE MODE Feb 11, 2026
-const PRICE_TO_TIER: Record<string, { tier: string; billing: string; isAddOn?: boolean }> = {
-  // New SMB tiers - Starter/Growth/Scale. LIVE IDs created 2026-07-22.
-  'price_1Tw1zTGNy14i1og8ph2ry11H': { tier: 'starter', billing: 'monthly' },
-  'price_1Tw1zUGNy14i1og8g2c0mYyd':  { tier: 'starter', billing: 'annual' },
-  'price_1Tw1zUGNy14i1og8Kvd7XmNy':  { tier: 'growth', billing: 'monthly' },
-  'price_1Tw1zVGNy14i1og8Nij2gkJW':   { tier: 'growth', billing: 'annual' },
-  'price_1Tw1zWGNy14i1og89Xtfieg1':   { tier: 'scale', billing: 'monthly' },
-  'price_1Tw1zWGNy14i1og8YbHmyYst':    { tier: 'scale', billing: 'annual' },
-  // LEGACY $299/$749 IDs - KEEP mapped so grandfathered renewals / subscription.updated
-  // events don't null out an existing subscriber's tier.
-  'price_1SziieGNy14i1og8BYi4vv84': { tier: 'pro', billing: 'monthly' },
-  'price_1SziifGNy14i1og8tiGIwHdw': { tier: 'pro', billing: 'annual' },
-  'price_1SzijTGNy14i1og8hsd8qFiJ': { tier: 'max', billing: 'monthly' },
-  'price_1SzijUGNy14i1og8bCVXvQdx': { tier: 'max', billing: 'annual' },
-  // Royalty Pro add-on for LTD users ($79/mo)
-  'price_1SyfQGGNy14i1og8jvmoWMxo': { tier: 'royalty_pro', billing: 'monthly', isAddOn: true },
-  // Custom Enterprise ($299.99/mo) -> legacy 'max' unlimited tier. Created 2026-07-22.
-  'price_1Tw2OiGNy14i1og8ArrFmgDF': { tier: 'max', billing: 'monthly' },
-}
+// Price ID -> tier comes from _shared/stripe-prices.ts (Royalty's account, plus the old account's IDs).
 
 // Map bundle types to credit amounts
 const BUNDLE_CREDITS: Record<string, { sms: number; email: number }> = {
@@ -327,10 +310,10 @@ Deno.serve(async (req) => {
 
         // Update payment status on the subscription that failed (the plan, or the add-on)
         const isAddOnInvoice = (id: string) => !!PRICE_TO_TIER[id]?.isAddOn
-        const failedRole = subscriptionRole(invoice.subscription as string | null, org, invoiceIsAddOn(invoice, isAddOnInvoice))
+        const failedRole = subscriptionRole(invoiceSubscriptionId(invoice), org, invoiceIsAddOn(invoice, isAddOnInvoice))
         const failedColumn = paymentFailedColumn(failedRole)
         if (!failedColumn) {
-          console.log(`Organization ${org.id}: payment failed on subscription ${invoice.subscription} (${failedRole}); plan untouched`)
+          console.log(`Organization ${org.id}: payment failed on subscription ${invoiceSubscriptionId(invoice)} (${failedRole}); plan untouched`)
           break
         }
         await supabase
@@ -470,7 +453,7 @@ If you have any questions, just reply to this email.
         }
 
         // A trial's $0 opening invoice must not turn 'trialing' into 'active'.
-        const paidRole = subscriptionRole(invoice.subscription as string | null, org,
+        const paidRole = subscriptionRole(invoiceSubscriptionId(invoice), org,
           invoiceIsAddOn(invoice, (id: string) => !!PRICE_TO_TIER[id]?.isAddOn))
         const paidUpdate = paymentSucceededUpdate(paidRole, invoice.amount_paid)
         if (!paidUpdate) {
