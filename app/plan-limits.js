@@ -22,13 +22,13 @@ function isPlanAdmin() {
 }
 
 const PLAN_LIMITS = {
-    // Free tier - 250 customers, Royal chat (limited), no messaging/automations
+    // Free tier - 250 customers, Royal chat (limited), 50 emails a month (its win-back sends), no SMS
     free: {
         name: 'Free',
         tagline: 'Experience Royal',
         members: 250, // "customers" in UI
         // Messaging limits
-        emails_monthly: 0,
+        emails_monthly: 50,
         sms_monthly: 0,
         // Royal AI capabilities - limited chat only
         royal_chat: true,
@@ -498,6 +498,9 @@ function getLimitMessage(limitType, limit, org) {
     }
 
     if (limitType === 'emails_monthly') {
+        if (planType === 'free' || !planType) {
+            return `You've used your ${formatLimit(limit)} free emails this month. Starter ($19.99/mo) sends 1,000.`;
+        }
         return `You've used all ${formatLimit(limit)} emails this month. Purchase an email bundle ($10/5,000) or wait for monthly reset.`;
     }
 

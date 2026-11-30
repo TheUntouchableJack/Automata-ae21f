@@ -453,7 +453,9 @@ verify_jwt = true
 verify_jwt = false
 
 [functions.automation-engine]
-verify_jwt = true
+# false since 2026-11-30: the daily cron has no key to send. The function checks callers itself:
+# 'event' calls need the service-role key, the clock modes read only the database.
+verify_jwt = false
 
 [functions.blog-humanize]
 verify_jwt = false

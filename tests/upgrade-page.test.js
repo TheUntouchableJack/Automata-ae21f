@@ -399,6 +399,6 @@ describe('the page stays English-only and current', () => {
   it('returning browsers get the new files', () => {
     expect(HTML).toContain('upgrade.js?v=3"')
     expect(HTML).toContain('upgrade.css?v=2"')
-    expect(HTML).toContain('plan-limits.js?v=4"')
+    expect(HTML).toContain('plan-limits.js?v=5"')
   })
 })

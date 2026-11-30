@@ -148,7 +148,12 @@ describe('A2: one set of limits, the same in every place', () => {
   })
 
   it('the quota lets the last message of an allowance through (new_count > limit)', () => {
-    const { increments } = sqlLimits()
+    // the newest migration that (re)defines the increment functions
+    const dir = path.join(ROOT, 'supabase/migrations')
+    const incFile = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort().reverse()
+      .find((f) => /CREATE OR REPLACE FUNCTION public\.increment_email_usage/.test(fs.readFileSync(path.join(dir, f), 'utf8')))
+    expect(incFile).toBeTruthy()
+    const increments = fs.readFileSync(path.join(dir, incFile), 'utf8')
     // prod's usage_tracking predates 0018 and lacked these: every quota call and bundle purchase failed
     expect(read('supabase/migrations/20261130000001_plan_limits_one_set.sql')).toMatch(/ADD COLUMN IF NOT EXISTS email_credits_purchased INTEGER NOT NULL DEFAULT 0,\s+ADD COLUMN IF NOT EXISTS sms_credits_purchased INTEGER NOT NULL DEFAULT 0;/)
     const email = slice(increments, 'CREATE OR REPLACE FUNCTION public.increment_email_usage', '$$;')

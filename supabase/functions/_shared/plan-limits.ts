@@ -23,7 +23,8 @@ export interface ServerLimits {
   sms_monthly: number
 }
 
-export const FREE: ServerLimits = { royal_queries_monthly: 5, emails_monthly: 0, sms_monthly: 0 }
+// Free sends a taste (D2): 50 emails a month, enough for its win-back; no SMS.
+export const FREE: ServerLimits = { royal_queries_monthly: 5, emails_monthly: 50, sms_monthly: 0 }
 
 // Starter / Growth / Scale are sold today; pro / max are legacy tiers for grandfathered subscribers.
 export const SUBSCRIPTION: Record<string, ServerLimits> = {

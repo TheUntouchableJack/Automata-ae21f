@@ -218,27 +218,9 @@ const CrownDashboard = (function() {
         }
         setupActionDetailModal();
 
-        // Restore persisted mode from localStorage (with capability check)
-        const savedMode = localStorage.getItem(MODE_STORAGE_KEY);
-        if (savedMode && (savedMode === 'review' || savedMode === 'autonomous')) {
-            if (savedMode === 'autonomous') {
-                // Don't restore autonomous if the user's plan doesn't support it.
-                // localStorage is per-origin, not per-account — a previous session
-                // in autonomous mode would incorrectly activate it for a free user.
-                const canUse = typeof hasCapability === 'function' && currentOrg
-                    ? hasCapability(currentOrg, 'autonomous_mode')
-                    : false;
-                if (!canUse) {
-                    setMode('review');
-                    localStorage.setItem(MODE_STORAGE_KEY, 'review');
-                } else {
-                    localStorage.setItem(STORAGE_KEYS.AUTONOMOUS_CONFIRMED, 'true');
-                    setMode(savedMode);
-                }
-            } else {
-                setMode(savedMode);
-            }
-        }
+        // The mode is the org's server switch (organizations.ai_auto_execute_enabled), not this
+        // browser's localStorage: Royal acts on its own whether or not this page is open.
+        restoreModeFromServer();
 
         // Cleanup on page unload to prevent memory leaks (only add once)
         if (!eventListenerRefs.beforeUnload) {
@@ -339,6 +321,70 @@ const CrownDashboard = (function() {
         }
     }
 
+    // ===== Autonomous Mode = the server switch (Growth and up) =====
+    // With ai_auto_execute_enabled on, queue_ai_action approves Royal's confident actions and the
+    // 5-minute runner (royal-ai-autonomous) carries them out, page open or not. Off: Royal proposes,
+    // the owner approves.
+    function canUseAutonomousMode() {
+        return typeof hasCapability === 'function' && currentOrg
+            ? hasCapability(currentOrg, 'autonomous_mode')
+            : false;
+    }
+
+    async function readAutoExecute() {
+        if (!currentOrg || !currentOrg.id || typeof supabase === 'undefined') return null;
+        try {
+            const { data, error } = await supabase
+                .from('organizations')
+                .select('ai_auto_execute_enabled')
+                .eq('id', currentOrg.id)
+                .maybeSingle();
+            if (error || !data) return null;
+            return data.ai_auto_execute_enabled === true;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    async function saveAutoExecute(on) {
+        if (!currentOrg || !currentOrg.id || typeof supabase === 'undefined') return false;
+        try {
+            const { error } = await supabase
+                .from('organizations')
+                .update({ ai_auto_execute_enabled: on === true })
+                .eq('id', currentOrg.id);
+            return !error;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    async function restoreModeFromServer() {
+        const on = await readAutoExecute();
+        if (on === null) return;
+        if (on && canUseAutonomousMode()) {
+            setMode('autonomous');
+        } else {
+            if (modeState.current === 'autonomous') setMode('review');
+            // A plan that lost Autonomous Mode (downgrade) leaves the switch off on the server too.
+            if (on) saveAutoExecute(false);
+        }
+    }
+
+    /** Switch modes and save the switch; on a failed save, put the toggle back and say so. */
+    async function switchMode(mode) {
+        const prev = modeState.current;
+        setMode(mode);
+        const wasOn = prev === 'autonomous';
+        const isOn = mode === 'autonomous';
+        if (wasOn === isOn) return;
+        const ok = await saveAutoExecute(isOn);
+        if (!ok) {
+            setMode(prev);
+            showToast('Could not save Autonomous Mode. Please try again.', 'error', 5000);
+        }
+    }
+
     function setupModeToggle() {
         const toggle = document.getElementById('crown-mode-toggle');
         if (!toggle) return;
@@ -356,7 +402,7 @@ const CrownDashboard = (function() {
                             // Show upgrade message
                             const message = typeof getFeatureUpgradeMessage === 'function'
                                 ? getFeatureUpgradeMessage('autonomous_mode', currentOrg)
-                                : 'Autonomous Mode is available on Pro ($299/mo). Upgrade to let Royal send campaigns without asking.';
+                                : 'Autonomous Mode is available on Growth ($39.99/mo). Upgrade to let Royal send campaigns without asking.';
                             showToast(message, 'info', 5000);
                             return;
                         }
@@ -369,7 +415,7 @@ const CrownDashboard = (function() {
                     }
                 }
 
-                setMode(mode);
+                switchMode(mode);
             });
         });
 
@@ -433,7 +479,7 @@ const CrownDashboard = (function() {
                 }
 
                 hideAutonomousModal();
-                setMode('autonomous');
+                switchMode('autonomous');
             });
         }
 
@@ -612,8 +658,7 @@ const CrownDashboard = (function() {
 
         // Handle auto-accept for autonomous mode
         if (crownMode === 'autonomous') {
-            // Keep insight cards visible — don't replace with queue layout
-            startCountdownTimer();
+            // Keep insight cards visible. No browser countdown: the server switch does the acting.
             // Start monitoring for suggestions running dry
             startSuggestionsDryMonitor();
             // Start planning cycles

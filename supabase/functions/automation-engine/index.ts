@@ -4,6 +4,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { engineCallAllowed, bearerOf, lastVisitCutoff, offerPoints, channelAllowed, normalizeTemplateText } from '../_shared/automation-rules.ts'
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -67,7 +68,11 @@ interface Member {
   birth_date: string | null
   locale: string
   timezone: string
+  app_id?: string
+  communication_preferences?: Record<string, boolean> | null
 }
+
+const MEMBER_COLUMNS = 'id, email, phone, first_name, last_name, tier, points_balance, total_points_earned, visit_count, current_streak, last_visit_at, joined_at, locale, timezone, communication_preferences, quiet_hours, app_id'
 
 // ============================================================================
 // CONDITION EVALUATOR
@@ -429,6 +434,7 @@ async function executeSendMessage(
     .eq('locale', member.locale || 'en')
     .single()
 
+  let fallbackTemplate: typeof template = null
   if (!template) {
     // Fallback to English
     const { data: fallback } = await supabase
@@ -442,9 +448,11 @@ async function executeSendMessage(
     if (!fallback) {
       throw new Error(`Template not found: ${templateKey}`)
     }
+    fallbackTemplate = fallback
   }
 
-  const finalTemplate = template
+  // The member's language, else English (the English fallback used to be fetched and then ignored).
+  const finalTemplate = template || fallbackTemplate
 
   // Interpolate variables
   const interpolate = (text: string | null) => {
@@ -457,9 +465,26 @@ async function executeSendMessage(
       .replace(/\{\{bonus_points\}\}/g, String(config.bonus_points || 50))
   }
 
-  const subject = interpolate(finalTemplate?.subject)
-  const title = interpolate(finalTemplate?.title)
-  const body = interpolate(finalTemplate?.body)
+  const subject = interpolate(normalizeTemplateText(finalTemplate?.subject))
+  const title = interpolate(normalizeTemplateText(finalTemplate?.title))
+  const body = interpolate(normalizeTemplateText(finalTemplate?.body))
+
+  // A message that promises points ("Here's 50 bonus points…") gives them first, so the promise is
+  // true when the member reads it. Not for a member who opted out of this channel.
+  const bonus = offerPoints(config)
+  let bonusAwarded = 0
+  if (bonus > 0 && channelAllowed(member.communication_preferences, channel)) {
+    const { error: awardError } = await supabase.rpc('award_points', {
+      p_app_id: automation.app_id || member.app_id,
+      p_member_id: member.id,
+      p_points: bonus,
+      p_type: 'bonus',
+      p_description: automation.name,
+      p_metadata: { automation_id: automation.id, source: 'automation' }
+    })
+    if (awardError) throw new Error(`Bonus points not awarded: ${awardError.message}`)
+    bonusAwarded = bonus
+  }
 
   // Create message batch (single recipient)
   const { data: batch, error } = await supabase
@@ -482,7 +507,8 @@ async function executeSendMessage(
     .single()
 
   if (error) {
-    log('info', 'Message batch creation (stub)', { channel, subject, to: member.email })
+    // A message that wasn't queued is a failed execution, not a sent one.
+    throw new Error(`Message not queued: ${error.message}`)
   }
 
   return {
@@ -490,7 +516,8 @@ async function executeSendMessage(
     channel,
     template_key: templateKey,
     batch_id: batch?.id,
-    recipient: member.id
+    recipient: member.id,
+    bonus_awarded: bonusAwarded
   }
 }
 
@@ -730,6 +757,66 @@ async function processScheduledTriggers(
 }
 
 /**
+ * Clock-driven conditions (win-back: {days_since_visit: N}) for the org's own automations.
+ * Only members of the automation's app who visited at least once and not in N days; each automation's
+ * max_frequency_days / cooldown keep a member from getting it twice. 200 members per automation per run.
+ */
+async function processConditionTriggers(
+  supabase: SupabaseClient
+): Promise<{ automations: number; processed: number; triggered: number }> {
+  const stats = { automations: 0, processed: 0, triggered: 0 }
+  const now = new Date()
+
+  const { data: automations, error } = await supabase
+    .from('automation_definitions')
+    .select('id, organization_id, app_id, name, category, trigger_type, trigger_event, trigger_condition, action_type, action_config, delay_minutes, max_frequency_days, daily_limit, cooldown_hours, is_enabled, confidence_threshold, trigger_count, success_count, failure_count')
+    .eq('is_enabled', true)
+    .eq('is_archived', false)
+    .eq('trigger_type', 'condition')
+    .not('organization_id', 'is', null)
+    .not('app_id', 'is', null)
+    .or('target_type.eq.app_members,target_type.is.null')
+
+  if (error) {
+    log('error', 'Error finding condition automations', { error: error.message })
+    return stats
+  }
+
+  for (const automation of (automations || []) as AutomationDef[]) {
+    const cutoff = lastVisitCutoff(automation.trigger_condition, now)
+    if (!cutoff) continue
+    stats.automations++
+
+    // deno-lint-ignore no-explicit-any
+    let memberQuery: any = supabase
+      .from('app_members')
+      .select(MEMBER_COLUMNS)
+      .eq('app_id', automation.app_id)
+      .is('deleted_at', null)
+      .not('last_visit_at', 'is', null)
+      .lte('last_visit_at', cutoff)
+    if ((automation.action_config?.channel as string) === 'email') {
+      memberQuery = memberQuery.not('email', 'is', null)
+    }
+    const { data: members } = await memberQuery.limit(200)
+
+    for (const member of (members || []) as unknown as Member[]) {
+      stats.processed++
+      if (!evaluateCondition(automation.trigger_condition, member)) continue
+      if (!await shouldFireAutomation(supabase, automation, member.id)) continue
+      try {
+        await executeAutomation(supabase, automation, member, { condition: automation.trigger_condition })
+        stats.triggered++
+      } catch (e) {
+        log('error', 'Condition automation failed for a member', { automation_id: automation.id, error: (e as Error).message })
+      }
+    }
+  }
+
+  return stats
+}
+
+/**
  * Process pending scheduled executions
  */
 async function processPendingExecutions(supabase: SupabaseClient): Promise<number> {
@@ -783,6 +870,15 @@ Deno.serve(async (req) => {
 
     const triggerType = body.type as string || 'cron'
     const result: Record<string, unknown> = { timestamp: new Date().toISOString() }
+
+    // verify_jwt is off (the cron has no key to send): events, which carry member data, still need
+    // the service-role key; the clock modes read only the database (_shared/automation-rules.ts).
+    if (!engineCallAllowed(triggerType, bearerOf(req.headers.get('Authorization')), supabaseServiceKey)) {
+      return new Response(
+        JSON.stringify({ success: false, error: 'Service role only' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401 }
+      )
+    }
 
     if (triggerType === 'event') {
       // Event-based trigger (called from app when events occur)
@@ -846,11 +942,13 @@ Deno.serve(async (req) => {
       result.triggered = stats.triggered
 
     } else {
-      // Cron mode: process all scheduled types and pending executions
+      // Cron mode: process all scheduled types, clock-driven conditions and pending executions
       const birthdayStats = await processScheduledTriggers(supabase, 'birthday')
       const anniversaryStats = await processScheduledTriggers(supabase, 'anniversary')
+      const conditionStats = await processConditionTriggers(supabase)
       const pendingProcessed = await processPendingExecutions(supabase)
 
+      result.conditions = conditionStats
       result.birthday = birthdayStats
       result.anniversary = anniversaryStats
       result.pending_processed = pendingProcessed

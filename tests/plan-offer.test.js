@@ -291,7 +291,7 @@ describe('wiring', () => {
   })
   it('script order: plan-limits, then plan-offer, then the page script; css versioned on its own', () => {
     for (const [html, page] of [[DASH_HTML, 'dashboard.js?v=30'], [INTEL_HTML, 'intelligence.js?v=17']]) {
-      const pl = html.indexOf('plan-limits.js?v=4"')
+      const pl = html.indexOf('plan-limits.js?v=5"')
       const po = html.indexOf('plan-offer.js?v=1"')
       const auth = html.indexOf('auth.js?v=')
       expect(pl).toBeGreaterThan(0)
@@ -303,10 +303,10 @@ describe('wiring', () => {
     expect(read('app/plan-offer.css')).toMatch(/\.plan-offer-title \{[^}]*text-transform: none;/)
     expect(read('app/dashboard.css')).not.toContain('.plan-offer')
   })
-  it('every page that loads plan-limits.js loads v=4', () => {
+  it('every page that loads plan-limits.js loads v=5', () => {
     for (const f of ['apps', 'admin', 'upgrade', 'dashboard', 'intelligence', 'settings', 'venues']) {
-      expect(read(`app/${f}.html`), f).toContain('plan-limits.js?v=4"')
-      expect(read(`app/${f}.html`), f).not.toMatch(/plan-limits\.js\?v=[123]"/)
+      expect(read(`app/${f}.html`), f).toContain('plan-limits.js?v=5"')
+      expect(read(`app/${f}.html`), f).not.toMatch(/plan-limits\.js\?v=[1-4]"/)
     }
   })
   it('dashboard mounts it after the apps load, with the published-app flag', () => {

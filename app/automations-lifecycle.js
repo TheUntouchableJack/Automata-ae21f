@@ -2,12 +2,26 @@
 // Lifecycle automation management: load, toggle, render, and pipeline visualization.
 // State variables (lifecycleAutomations, currentFilter, etc.) are in automations.js.
 
+// The org's app whose automations this page shows and switches (its newest live app).
+let automationsLifecycleAppId = null;
+
 async function loadLifecycleAutomations() {
     if (!currentOrganization) return;
 
     try {
-        // Load lifecycle automations from automation_definitions
-        // Include both org-specific and system templates that are enabled
+        const { data: apps } = await supabase
+            .from('customer_apps')
+            .select('id')
+            .eq('organization_id', currentOrganization.id)
+            .is('deleted_at', null)
+            .order('created_at', { ascending: false })
+            .limit(1);
+        automationsLifecycleAppId = apps && apps.length ? apps[0].id : null;
+
+        // The system templates, and the org's own rows for its app (a copy of a template shadows it).
+        const orgFilter = automationsLifecycleAppId
+            ? `and(organization_id.eq.${currentOrganization.id},app_id.eq.${automationsLifecycleAppId})`
+            : `and(organization_id.eq.${currentOrganization.id},app_id.not.is.null)`;
         const { data: automations, error } = await supabase
             .from('automation_definitions')
             .select(`
@@ -18,15 +32,22 @@ async function loadLifecycleAutomations() {
                     created_at
                 )
             `)
-            .or(`organization_id.eq.${currentOrganization.id},and(is_template.eq.true,organization_id.is.null)`)
+            .or(`${orgFilter},and(is_template.eq.true,organization_id.is.null)`)
             .order('created_at', { ascending: false })
             .limit(100);
 
         if (error) throw error;
 
+        const rows = automations || [];
+        const own = rows.filter(a => a.organization_id === currentOrganization.id);
+        const ownKeys = new Set(own.map(a => a.template_key).filter(Boolean));
+        const templates = rows.filter(a => !a.organization_id && a.is_template && !ownKeys.has(a.template_key))
+            .map(a => ({ ...a, is_enabled: false }));  // a template is never "on" for an org
+        const merged = [...own, ...templates];
+
         // Calculate execution stats for each automation
-        lifecycleAutomations = (automations || []).map(a => {
-            const executions = a.automation_executions || [];
+        lifecycleAutomations = merged.map(a => {
+            const executions = a.organization_id ? (a.automation_executions || []) : [];
             const last7Days = executions.filter(e => {
                 const execDate = new Date(e.created_at);
                 const weekAgo = new Date();
@@ -50,30 +71,58 @@ async function loadLifecycleAutomations() {
 }
 
 // ===== Toggle Lifecycle Automation =====
-/** Toggle a lifecycle automation on/off by updating is_enabled in automation_definitions. */
+/**
+ * Switch an automation on/off for the org's app. A template (or the org's copy of one) goes through
+ * set_app_automation, which creates the org's own row from the template and saves is_enabled; it
+ * never writes the shared system template (RLS refused that silently, so nothing was saved).
+ * The switch shows what the server saved; on an error it goes back.
+ */
 async function toggleLifecycleAutomation(id, enable) {
+    const automation = lifecycleAutomations.find(a => a.id === id);
+    if (!automation) return;
+
     try {
-        const { error } = await supabase
-            .from('automation_definitions')
-            .update({ is_enabled: enable, updated_at: new Date().toISOString() })
-            .eq('id', id);
-
-        if (error) throw error;
-
-        // Update local data
-        const automation = lifecycleAutomations.find(a => a.id === id);
-        if (automation) automation.is_enabled = enable;
+        if (automation.template_key) {
+            if (!automationsLifecycleAppId) {
+                showToast('Create your loyalty app first, then switch automations on.', 'error');
+                renderAutomations();
+                return;
+            }
+            const { data, error } = await supabase.rpc('set_app_automation', {
+                p_app_id: automationsLifecycleAppId,
+                p_template_key: automation.template_key,
+                p_enabled: enable === true
+            });
+            if (error) throw error;
+            automation.id = data.id;
+            automation.is_enabled = data.is_enabled === true;
+            automation.organization_id = currentOrganization.id;
+            automation.app_id = automationsLifecycleAppId;
+            automation.is_template = false;
+        } else {
+            // A custom automation the org owns (no template): its own row.
+            const { data, error } = await supabase
+                .from('automation_definitions')
+                .update({ is_enabled: enable, updated_at: new Date().toISOString() })
+                .eq('id', id)
+                .eq('organization_id', currentOrganization.id)
+                .select('id, is_enabled');
+            if (error) throw error;
+            if (!data || !data.length) throw new Error('not saved');
+            automation.is_enabled = data[0].is_enabled === true;
+        }
 
         updateCounts();
         renderAutomations();
 
-        if (enable && typeof celebrate === 'function') {
+        if (automation.is_enabled && typeof celebrate === 'function') {
             celebrate({ intensity: 'subtle' });
         }
 
     } catch (error) {
         console.error('Error toggling automation:', error);
-        showToast('Error updating automation', 'error');
+        showToast('Could not save that switch. Please try again.', 'error');
+        renderAutomations();
     }
 }
 
