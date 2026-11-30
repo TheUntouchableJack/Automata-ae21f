@@ -207,7 +207,7 @@
     },
     "birthday": {
       "title": "Recompensas de Aniversário",
-      "desc": "A IA envia recompensas de aniversário automaticamente quando os clientes estão prestes a fazer aniversário. Nunca perca a chance de encantar."
+      "desc": "A IA envia recompensas de aniversário automaticamente no dia do aniversário de cada cliente. Nunca perca a chance de encantar."
     },
     "streakBonuses": {
       "title": "Bônus de Sequência",

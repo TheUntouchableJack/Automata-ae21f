@@ -207,7 +207,7 @@
     },
     "birthday": {
       "title": "Premi di Compleanno",
-      "desc": "L'IA invia automaticamente premi di compleanno quando i clienti stanno per compiere gli anni. Non perdere mai un'occasione per sorprendere."
+      "desc": "L'IA invia automaticamente premi di compleanno il giorno del compleanno di ogni cliente. Non perdere mai un'occasione per sorprendere."
     },
     "streakBonuses": {
       "title": "Bonus Streak",

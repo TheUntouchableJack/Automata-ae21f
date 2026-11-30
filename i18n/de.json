@@ -207,7 +207,7 @@
     },
     "birthday": {
       "title": "Geburtstags-Belohnungen",
-      "desc": "KI sendet automatisch Geburtstagsbelohnungen, wenn Kunden bald Geburtstag haben. Verpassen Sie nie eine Chance, zu begeistern."
+      "desc": "KI sendet automatisch Geburtstagsbelohnungen am Geburtstag jedes Kunden. Verpassen Sie nie eine Chance, zu begeistern."
     },
     "streakBonuses": {
       "title": "Streak-Boni",

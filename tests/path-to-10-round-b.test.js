@@ -272,8 +272,11 @@ describe('B: the landing only says Auto-Enabled where it is true', () => {
     expect(badgeFor('templates.winBack.title')).toBe(true)
     expect(badgeFor('templates.streakBonuses.title')).toBe(true)
   })
-  it('Birthday and Tier Motivation no longer carry it', () => {
-    expect(badgeFor('templates.birthday.title')).toBe(false)
+  it('Tier Motivation does not carry it ("50 points from Gold" is not built)', () => {
     expect(badgeFor('templates.tierMotivation.title')).toBe(false)
+  })
+  it('Birthday carries it again since Round D (birthdays collected, birthday email ON for new apps, tested live)', () => {
+    expect(badgeFor('templates.birthday.title')).toBe(true)
+    expect(html).not.toMatch(/birthday coming up/)
   })
 })

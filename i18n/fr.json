@@ -207,7 +207,7 @@
     },
     "birthday": {
       "title": "Récompenses d'Anniversaire",
-      "desc": "L'IA envoie automatiquement des récompenses d'anniversaire quand les clients ont un anniversaire qui approche. Ne manquez jamais une occasion de faire plaisir."
+      "desc": "L'IA envoie automatiquement une récompense d'anniversaire le jour de l'anniversaire de chaque client. Ne manquez jamais une occasion de faire plaisir."
     },
     "streakBonuses": {
       "title": "Bonus de Série",

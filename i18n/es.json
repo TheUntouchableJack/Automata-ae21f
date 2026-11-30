@@ -207,7 +207,7 @@
     },
     "birthday": {
       "title": "Recompensas de Cumpleaños",
-      "desc": "La IA envía recompensas de cumpleaños automáticamente cuando los clientes tienen un cumpleaños próximo. Nunca pierdas la oportunidad de sorprender."
+      "desc": "La IA envía recompensas de cumpleaños automáticamente el día del cumpleaños de cada cliente. Nunca pierdas la oportunidad de sorprender."
     },
     "streakBonuses": {
       "title": "Bonos por Racha",
