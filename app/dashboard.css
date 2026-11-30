@@ -2236,6 +2236,7 @@
 }
 
 .upgrade-signal[hidden],
+.first-week[hidden],
 .royal-week[hidden],
 .royal-week-note[hidden],
 #member-cap-warning-extra[hidden] {
@@ -2303,10 +2304,126 @@
     color: var(--color-text-secondary);
 }
 
+/* ===== A new owner's first week (Round D) ===== */
+.first-week {
+    padding: 16px 18px;
+    margin-bottom: 20px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border, #e5e7eb);
+    background: var(--color-bg-secondary, #fff);
+}
+
+.first-week-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.first-week-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    text-transform: none;
+}
+
+.first-week-progress {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+}
+
+.first-week-hide {
+    margin-left: auto;
+    padding: 4px 8px;
+    border: none;
+    background: none;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+}
+
+.first-week-hide:hover,
+.first-week-hide:focus-visible {
+    color: var(--color-text);
+    text-decoration: underline;
+}
+
+.first-week-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.first-week-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 36px;
+}
+
+.first-week-check {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--color-border, #d1d5db);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    line-height: 1;
+    color: #fff;
+}
+
+.first-week-item.is-done .first-week-check {
+    border-color: #059669;
+    background: #059669;
+}
+
+.first-week-label {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    color: var(--color-text);
+}
+
+.first-week-item.is-done .first-week-label {
+    color: var(--color-text-secondary);
+    text-decoration: line-through;
+}
+
+.first-week-item .btn {
+    flex-shrink: 0;
+}
+
+.first-week .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.first-week-wait {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+}
+
 @media (max-width: 600px) {
     .upgrade-signal {
         flex-direction: column;
         align-items: flex-start;
+    }
+    .first-week-item {
+        flex-wrap: wrap;
     }
     .royal-week-stats {
         grid-template-columns: 1fr;

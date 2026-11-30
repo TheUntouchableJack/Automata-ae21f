@@ -4,7 +4,10 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { engineCallAllowed, bearerOf, lastVisitCutoff, offerPoints, channelAllowed, normalizeTemplateText } from '../_shared/automation-rules.ts'
+import {
+  engineCallAllowed, bearerOf, lastVisitCutoff, offerPoints, channelAllowed, normalizeTemplateText,
+  eventTrigger, tierDisplayName, tierBenefitsText, birthdayToday, type ClaimedEvent,
+} from '../_shared/automation-rules.ts'
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -25,7 +28,7 @@ function log(level: 'info' | 'warn' | 'error', message: string, context?: Record
 // ============================================================================
 
 interface TriggerEvent {
-  type: 'event' | 'schedule' | 'cron'
+  type: 'event' | 'events' | 'schedule' | 'cron'
   event_name?: string  // For event triggers: 'member_joined', 'visit', 'birthday', etc.
   schedule_type?: string  // For schedule triggers: 'daily', 'weekly', 'monthly', 'birthday', 'anniversary'
   organization_id?: string
@@ -65,7 +68,6 @@ interface Member {
   current_streak: number
   last_visit_at: string | null
   joined_at: string
-  birth_date: string | null
   locale: string
   timezone: string
   app_id?: string
@@ -195,12 +197,13 @@ async function findMatchingAutomations(
       .eq('trigger_event', schedule_type)
   }
 
-  // Filter by org/app if provided
+  // The event's own org and app only: an app's automation never fires for another app's member, and a
+  // system template (organization_id/app_id NULL) is never run for anyone.
   if (organization_id) {
-    query = query.or(`organization_id.eq.${organization_id},organization_id.is.null`)
+    query = query.eq('organization_id', organization_id)
   }
   if (app_id) {
-    query = query.or(`app_id.eq.${app_id},app_id.is.null`)
+    query = query.eq('app_id', app_id)
   }
 
   const { data, error } = await query
@@ -318,7 +321,7 @@ async function executeAutomation(
 
   // If no delay, execute immediately
   if (!scheduledFor) {
-    await processExecution(supabase, executionId, automation, member)
+    await processExecution(supabase, executionId, automation, member, triggerContext)
   }
 
   // Update automation stats
@@ -340,7 +343,8 @@ async function processExecution(
   supabase: SupabaseClient,
   executionId: string,
   automation: AutomationDef,
-  member: Member
+  member: Member,
+  triggerContext?: Record<string, unknown> | null
 ): Promise<void> {
   // Mark as executing
   await supabase
@@ -353,7 +357,7 @@ async function processExecution(
 
     switch (automation.action_type) {
       case 'send_message': {
-        result = await executeSendMessage(supabase, automation, member)
+        result = await executeSendMessage(supabase, automation, member, triggerContext)
         break
       }
       case 'award_points': {
@@ -419,7 +423,8 @@ async function processExecution(
 async function executeSendMessage(
   supabase: SupabaseClient,
   automation: AutomationDef,
-  member: Member
+  member: Member,
+  triggerContext?: Record<string, unknown> | null
 ): Promise<Record<string, unknown>> {
   const config = automation.action_config
   const channel = (config.channel as string) || 'push'
@@ -454,6 +459,33 @@ async function executeSendMessage(
   // The member's language, else English (the English fallback used to be fetched and then ignored).
   const finalTemplate = template || fallbackTemplate
 
+  // Tier emails: the tier the event reached (the member may have moved on since), by the app's own name
+  // for it, and what it really unlocks. Read only when the template asks.
+  const templateText = `${finalTemplate?.subject || ''} ${finalTemplate?.title || ''} ${finalTemplate?.body || ''}`
+  let newTier = ''
+  let tierBenefits = ''
+  if (/\{\{(new_tier|tier_benefits)\}\}/.test(templateText)) {
+    const eventData = (triggerContext?.event_data ?? null) as Record<string, unknown> | null
+    const tierKey = String(eventData?.new_tier || member.tier || '')
+    const appId = automation.app_id || member.app_id
+    const { data: app } = await supabase.from('customer_apps').select('settings').eq('id', appId).maybeSingle()
+    const settings = (app?.settings ?? null) as Record<string, unknown> | null
+    let rewards: Array<{ name: string | null; tier_required: string | null }> = []
+    if (/\{\{tier_benefits\}\}/.test(templateText)) {
+      const { data } = await supabase
+        .from('app_rewards')
+        .select('name, tier_required')
+        .eq('app_id', appId)
+        .eq('is_active', true)
+        .is('deleted_at', null)
+        .not('tier_required', 'is', null)
+        .limit(20)
+      rewards = data || []
+    }
+    newTier = tierDisplayName(tierKey, settings)
+    tierBenefits = tierBenefitsText(tierKey, settings, rewards)
+  }
+
   // Interpolate variables
   const interpolate = (text: string | null) => {
     if (!text) return text
@@ -461,6 +493,8 @@ async function executeSendMessage(
       .replace(/\{\{name\}\}/g, member.first_name || 'Friend')
       .replace(/\{\{points\}\}/g, String(member.points_balance || 0))
       .replace(/\{\{tier\}\}/g, member.tier || 'Member')
+      .replace(/\{\{new_tier\}\}/g, newTier || member.tier || 'Member')
+      .replace(/\{\{tier_benefits\}\}/g, tierBenefits)
       .replace(/\{\{streak_days\}\}/g, String(member.current_streak || 0))
       .replace(/\{\{bonus_points\}\}/g, String(config.bonus_points || 50))
   }
@@ -674,66 +708,54 @@ async function processScheduledTriggers(
     schedule_type: scheduleType
   })
 
+  const today = new Date()
   for (const automation of automations) {
-    // Get members matching this schedule type
-    let memberQuery = supabase
+    // The automation's own app only. (This used to look the app up by organization with .single(),
+    // which fails for an org with two apps and then read members of EVERY app.)
+    if (!automation.app_id) continue
+
+    // deno-lint-ignore no-explicit-any
+    let memberQuery: any = supabase
       .from('app_members')
-      .select('id, email, phone, first_name, last_name, tier, points_balance, total_points_earned, visit_count, current_streak, last_visit_at, joined_at, locale, timezone, communication_preferences, quiet_hours, app_id')
+      .select(MEMBER_COLUMNS)
+      .eq('app_id', automation.app_id)
       .is('deleted_at', null)
-
-    if (automation.organization_id) {
-      // Get app_id for this org
-      const { data: app } = await supabase
-        .from('customer_apps')
-        .select('id')
-        .eq('organization_id', automation.organization_id)
-        .single()
-
-      if (app) {
-        memberQuery = memberQuery.eq('app_id', app.id)
-      }
+    if ((automation.action_config?.channel as string) === 'email') {
+      memberQuery = memberQuery.not('email', 'is', null)
     }
 
     // Apply schedule-specific filters
-    const today = new Date()
     switch (scheduleType) {
-      case 'birthday':
-        // Members with birthday today
-        memberQuery = memberQuery
-          .not('birth_date', 'is', null)
-        // Note: Would need to filter by month/day in SQL
+      case 'birthday': {
+        // Today's birthdays (UTC, the 9:00 run); Feb 29 birthdays on Feb 28 in other years.
+        const b = birthdayToday(today)
+        memberQuery = memberQuery.eq('birth_month', b.month).in('birth_day', b.days)
         break
-
+      }
       case 'anniversary':
-        // Members whose join anniversary is today
-        // Note: Would need date math in SQL
+        // Join anniversaries are matched below.
         break
-
       case 'daily':
         // All members (condition will filter)
         break
     }
 
-    const { data: members } = await memberQuery.limit(100)
+    const { data: members, error: membersError } = await memberQuery.limit(200)
+    if (membersError) {
+      log('error', 'Scheduled trigger member query failed', { automation_id: automation.id, schedule_type: scheduleType, error: membersError.message })
+      continue
+    }
 
     for (const member of (members || []) as Member[]) {
       stats.processed++
 
-      // Filter by actual date matching for birthday/anniversary
-      if (scheduleType === 'birthday' && member.birth_date) {
-        const birthDate = new Date(member.birth_date)
-        if (birthDate.getMonth() !== today.getMonth() || birthDate.getDate() !== today.getDate()) {
-          continue
-        }
-      }
-
       if (scheduleType === 'anniversary') {
         const joinDate = new Date(member.joined_at)
-        if (joinDate.getMonth() !== today.getMonth() || joinDate.getDate() !== today.getDate()) {
+        if (joinDate.getUTCMonth() !== today.getUTCMonth() || joinDate.getUTCDate() !== today.getUTCDate()) {
           continue
         }
         // Also check it's been at least 1 year
-        const yearsDiff = today.getFullYear() - joinDate.getFullYear()
+        const yearsDiff = today.getUTCFullYear() - joinDate.getUTCFullYear()
         if (yearsDiff < 1) continue
       }
 
@@ -748,8 +770,12 @@ async function processScheduledTriggers(
       }
 
       // Execute!
-      await executeAutomation(supabase, automation, member, { schedule_type: scheduleType })
-      stats.triggered++
+      try {
+        await executeAutomation(supabase, automation, member, { schedule_type: scheduleType })
+        stats.triggered++
+      } catch (e) {
+        log('error', 'Scheduled automation failed for a member', { automation_id: automation.id, error: (e as Error).message })
+      }
     }
   }
 
@@ -848,11 +874,95 @@ async function processPendingExecutions(supabase: SupabaseClient): Promise<numbe
 
     if (!member || !automation) continue
 
-    await processExecution(supabase, exec.id, automation, member as Member)
+    await processExecution(supabase, exec.id, automation, member as Member, exec.trigger_context as Record<string, unknown> | null)
     processed++
   }
 
   return processed
+}
+
+// ============================================================================
+// MEMBER EVENTS
+// ============================================================================
+
+/**
+ * Run the automations listening for one member event. The member must belong to the event's app, and
+ * only that app's own automations run.
+ */
+async function processEvent(
+  supabase: SupabaseClient,
+  trigger: TriggerEvent
+): Promise<{ triggered: string[]; automations_checked: number; member_not_found?: boolean }> {
+  if (!trigger.member_id || !trigger.event_name) {
+    return { triggered: [], automations_checked: 0, member_not_found: !trigger.member_id }
+  }
+
+  const { data: member } = await supabase
+    .from('app_members')
+    .select(MEMBER_COLUMNS)
+    .eq('id', trigger.member_id)
+    .is('deleted_at', null)
+    .maybeSingle()
+
+  if (!member || (trigger.app_id && (member as unknown as Member).app_id !== trigger.app_id)) {
+    return { triggered: [], automations_checked: 0, member_not_found: true }
+  }
+  const m = member as unknown as Member
+
+  const automations = await findMatchingAutomations(supabase, { ...trigger, app_id: trigger.app_id || m.app_id })
+  const triggered: string[] = []
+
+  for (const automation of automations) {
+    if (!evaluateCondition(automation.trigger_condition, m, trigger.event_data)) continue
+    if ((automation.action_config?.channel as string) === 'email' && !m.email) continue
+    if (!await shouldFireAutomation(supabase, automation, m.id)) continue
+
+    const { status } = await executeAutomation(
+      supabase,
+      automation,
+      m,
+      { event_name: trigger.event_name, event_data: trigger.event_data }
+    )
+    triggered.push(`${automation.name} (${status})`)
+  }
+
+  return { triggered, automations_checked: automations.length }
+}
+
+/**
+ * Claim up to 50 waiting member events (claim_automation_events marks them processed: each is handled
+ * at most once, a failure is logged, never retried into a double send) and run each.
+ */
+async function drainEvents(
+  supabase: SupabaseClient
+): Promise<{ claimed: number; skipped: number; triggered: number; failed: number }> {
+  const stats = { claimed: 0, skipped: 0, triggered: 0, failed: 0 }
+  const { data: rows, error } = await supabase.rpc('claim_automation_events', { p_limit: 50 })
+  if (error) {
+    log('error', 'Could not claim member events', { error: error.message })
+    throw new Error('claim failed')
+  }
+  const now = new Date()
+  for (const row of (rows || []) as ClaimedEvent[]) {
+    stats.claimed++
+    const ev = eventTrigger(row, now)
+    if (!ev) { stats.skipped++; continue }
+    try {
+      const outcome = await processEvent(supabase, {
+        type: 'event',
+        event_name: ev.event_name,
+        organization_id: ev.organization_id || undefined,
+        app_id: ev.app_id,
+        member_id: ev.member_id,
+        event_data: ev.event_data
+      })
+      stats.triggered += outcome.triggered.length
+    } catch (e) {
+      stats.failed++
+      log('error', 'Member event failed', { event_id: row.id, event_type: row.event_type, error: (e as Error).message })
+    }
+  }
+  return stats
 }
 
 // ============================================================================
@@ -881,57 +991,28 @@ Deno.serve(async (req) => {
     }
 
     if (triggerType === 'event') {
-      // Event-based trigger (called from app when events occur)
-      const trigger: TriggerEvent = {
+      // One event over HTTP: service-role callers only (the check above).
+      const outcome = await processEvent(supabase, {
         type: 'event',
         event_name: body.event_name,
         organization_id: body.organization_id,
         app_id: body.app_id,
         member_id: body.member_id,
         event_data: body.event_data
-      }
-
-      // Get member
-      const { data: member } = await supabase
-        .from('app_members')
-        .select('id, email, phone, first_name, last_name, tier, points_balance, total_points_earned, visit_count, current_streak, last_visit_at, joined_at, locale, timezone, communication_preferences, quiet_hours, app_id')
-        .eq('id', trigger.member_id)
-        .single()
-
-      if (!member) {
+      })
+      if (outcome.member_not_found) {
         return new Response(
           JSON.stringify({ success: false, error: 'Member not found' }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 404 }
         )
       }
+      result.triggered = outcome.triggered
+      result.automations_checked = outcome.automations_checked
 
-      // Find matching automations
-      const automations = await findMatchingAutomations(supabase, trigger)
-      const triggered: string[] = []
-
-      for (const automation of automations) {
-        // Evaluate condition
-        if (!evaluateCondition(automation.trigger_condition, member as Member, trigger.event_data)) {
-          continue
-        }
-
-        // Check frequency limits
-        if (!await shouldFireAutomation(supabase, automation, member.id)) {
-          continue
-        }
-
-        // Execute
-        const { executionId, status } = await executeAutomation(
-          supabase,
-          automation,
-          member as Member,
-          { event_name: trigger.event_name, event_data: trigger.event_data }
-        )
-        triggered.push(`${automation.name} (${status})`)
-      }
-
-      result.triggered = triggered
-      result.automations_checked = automations.length
+    } else if (triggerType === 'events') {
+      // Member events written by the database (join_app, award_points), claimed from app_events by the
+      // drain job. Reads only the database, like the clock modes.
+      result.events = await drainEvents(supabase)
 
     } else if (triggerType === 'schedule') {
       // Scheduled trigger (called by cron)

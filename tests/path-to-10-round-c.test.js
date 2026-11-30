@@ -117,7 +117,7 @@ describe('C2: What Royal did this week', () => {
 
   it('the dashboard loads it after the cap warning, never blocking', () => {
     expect(DASH).toMatch(/loadMemberCapWarning\(\)\.then\(loadUpgradeSignals\);/)
-    expect(read('app/dashboard.html')).toMatch(/dashboard\.css\?v=2/)
+    expect(read('app/dashboard.html')).toMatch(/dashboard\.css\?v=3/)
   })
 
   it('the digest carries the same three lines', () => {

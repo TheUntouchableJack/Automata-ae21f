@@ -860,13 +860,18 @@ async function loadUpgradeSignals() {
                 document.getElementById('royal-week-points').textContent = week.points.toLocaleString();
                 document.getElementById('royal-week-back').textContent = week.back.toLocaleString();
                 const note = document.getElementById('royal-week-note');
-                note.textContent = week.quiet
-                    ? signalT('dashboard.weekQuiet', 'Quiet so far. Win-Back checks every morning for regulars away 14 days.')
-                    : '';
+                const fewCustomers = (Number(data.members?.current) || 0) < 5;
+                note.textContent = !week.quiet ? ''
+                    : fewCustomers
+                        ? signalT('dashboard.weekQuietNew', 'Royal starts as customers join: a welcome email right away, Win-Back after 14 days away, a birthday treat on the day.')
+                        : signalT('dashboard.weekQuiet', 'Quiet so far. Win-Back checks every morning for regulars away 14 days.');
                 note.hidden = !week.quiet;
             }
             panel.hidden = !week;
         }
+
+        // A new owner's first week (defined below, after the draft state).
+        if (typeof renderFirstWeek === 'function') renderFirstWeek(data);
     } catch (e) {
         console.warn('[Dashboard] upgrade signals skipped:', e);
     }
@@ -923,6 +928,175 @@ function revealPreviewQR(previewCol) {
         setTimeout(() => qr.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
     }
     history.replaceState(null, '', window.location.pathname + window.location.search);
+}
+
+// ===== Your first week (Round D) =====
+// Five steps for an owner with no customers yet, all from data except the printed sign (this browser
+// can't know a sign was printed). Hidden when all are done, at 10+ customers, or hidden by the owner.
+const FIRST_WEEK_HIDE_AT = 10;
+
+function firstWeekKey(kind, orgId) {
+    return `royalty_first_week_${kind}_${orgId}`;
+}
+
+function firstWeekFlag(key) {
+    try { return localStorage.getItem(key) === '1'; } catch (e) { return false; }
+}
+
+function setFirstWeekFlag(key) {
+    try { localStorage.setItem(key, '1'); } catch (e) { /* private mode: the card just comes back */ }
+}
+
+/** The card's items, or null when it stays hidden. Pure. */
+function firstWeekState({ apps, signals, ownerJoined, signPrinted, hidden }) {
+    if (hidden || !signals) return null;
+    const members = Number(signals.members?.current) || 0;
+    if (members >= FIRST_WEEK_HIDE_AT) return null;
+    const published = (apps || []).some(a => a && a.is_published);
+    const items = [
+        { key: 'publish', done: published },
+        { key: 'sign', done: !!signPrinted, needsPublished: true },
+        { key: 'join', done: !!ownerJoined, needsPublished: true },
+        { key: 'five', done: members >= 5, needsPublished: true },
+        { key: 'winback', done: !!signals.winback_on }
+    ];
+    const done = items.filter(i => i.done).length;
+    if (done === items.length) return null;
+    return { items, done, total: items.length, published };
+}
+
+const FIRST_WEEK_COPY = {
+    publish: ['dashboard.firstWeekPublish', 'Publish your app', 'dashboard.firstWeekPublishCta', 'Review and publish'],
+    sign: ['dashboard.firstWeekSign', 'Print your QR sign for the counter', 'dashboard.firstWeekSignCta', 'Print sign'],
+    join: ['dashboard.firstWeekJoin', "Join as your first customer, and get Royal's welcome email", 'dashboard.firstWeekJoinCta', 'Open your app'],
+    five: ['dashboard.firstWeekFive', 'Get 5 customers to join', 'dashboard.firstWeekFiveCta', 'Copy your link'],
+    winback: ['dashboard.firstWeekWinback', 'Turn on Win-Back', 'dashboard.firstWeekWinbackCta', 'Automations']
+};
+
+async function renderFirstWeek(signals) {
+    const box = document.getElementById('first-week');
+    const list = document.getElementById('first-week-list');
+    if (!box || !list || !currentOrganization?.id) return;
+    const orgId = currentOrganization.id;
+    const tr = (key, fallback, vars) => (typeof signalT === 'function' ? signalT(key, fallback, vars) : fallback);
+    try {
+        let ownerJoined = false;
+        const appIds = (allApps || []).map(a => a && a.id).filter(Boolean);
+        if (appIds.length && currentUser?.id) {
+            const { count, error } = await supabase
+                .from('app_members')
+                .select('id', { count: 'exact', head: true })
+                .in('app_id', appIds)
+                .eq('user_id', currentUser.id)
+                .is('deleted_at', null);
+            if (!error) ownerJoined = (count || 0) > 0;
+        }
+
+        const state = firstWeekState({
+            apps: allApps,
+            signals,
+            ownerJoined,
+            signPrinted: firstWeekFlag(firstWeekKey('sign', orgId)),
+            hidden: firstWeekFlag(firstWeekKey('hidden', orgId))
+        });
+        if (!state) { box.hidden = true; return; }
+
+        const liveApp = (currentApp && currentApp.is_published) ? currentApp
+            : ((allApps || []).find(a => a && a.is_published) || null);
+        const draftApp = currentApp || (allApps || [])[0] || null;
+        const appLink = liveApp ? `${window.location.origin}/a/${liveApp.slug}` : '';
+
+        const progress = document.getElementById('first-week-progress');
+        if (progress) progress.textContent = tr('dashboard.firstWeekProgress', '{done} of {total} done', { done: state.done, total: state.total });
+
+        list.textContent = '';
+        for (const item of state.items) {
+            const [labelKey, labelFallback, ctaKey, ctaFallback] = FIRST_WEEK_COPY[item.key];
+            const li = document.createElement('li');
+            li.className = 'first-week-item' + (item.done ? ' is-done' : '');
+            li.dataset.step = item.key;
+
+            const check = document.createElement('span');
+            check.className = 'first-week-check';
+            check.setAttribute('aria-hidden', 'true');
+            check.textContent = item.done ? '\u2713' : '';
+            const label = document.createElement('span');
+            label.className = 'first-week-label';
+            label.textContent = tr(labelKey, labelFallback);
+            if (item.done) {
+                const sr = document.createElement('span');
+                sr.className = 'sr-only';
+                sr.textContent = ` (${tr('dashboard.firstWeekDone', 'done')})`;
+                label.appendChild(sr);
+            }
+            li.append(check, label);
+
+            if (!item.done) {
+                let action = null;
+                if (item.needsPublished && !liveApp) {
+                    action = document.createElement('span');
+                    action.className = 'first-week-wait';
+                    action.textContent = tr('dashboard.firstWeekAfterPublish', 'After you publish');
+                } else if (item.key === 'publish' && draftApp) {
+                    action = document.createElement('a');
+                    action.className = 'btn btn-sm btn-primary';
+                    action.href = draftPublishUrl(draftApp.id);
+                } else if (item.key === 'sign') {
+                    action = document.createElement('button');
+                    action.type = 'button';
+                    action.className = 'btn btn-sm btn-secondary';
+                    action.addEventListener('click', () => {
+                        if (currentApp?.is_published) printPreviewQR();
+                        setFirstWeekFlag(firstWeekKey('sign', orgId));
+                        renderFirstWeek(signals);
+                    });
+                } else if (item.key === 'join') {
+                    action = document.createElement('a');
+                    action.className = 'btn btn-sm btn-secondary';
+                    action.href = `/a/${encodeURIComponent(liveApp.slug)}`;
+                    action.target = '_blank';
+                    action.rel = 'noopener';
+                    // Back from joining: tick it.
+                    action.addEventListener('click', () => {
+                        window.addEventListener('focus', () => renderFirstWeek(signals), { once: true });
+                    });
+                } else if (item.key === 'five') {
+                    action = document.createElement('button');
+                    action.type = 'button';
+                    action.className = 'btn btn-sm btn-secondary';
+                    action.addEventListener('click', async () => {
+                        try {
+                            await navigator.clipboard.writeText(appLink);
+                            action.textContent = tr('dashboard.firstWeekCopied', 'Link copied');
+                        } catch (e) {
+                            window.prompt(tr('dashboard.firstWeekFiveCta', 'Copy your link'), appLink);
+                        }
+                    });
+                } else if (item.key === 'winback') {
+                    action = document.createElement('a');
+                    action.className = 'btn btn-sm btn-secondary';
+                    action.href = '/app/automations.html?view=lifecycle';
+                }
+                if (action) {
+                    if (!action.textContent) action.textContent = tr(ctaKey, ctaFallback);
+                    li.appendChild(action);
+                }
+            }
+            list.appendChild(li);
+        }
+
+        const hide = document.getElementById('first-week-hide');
+        if (hide && !hide.dataset.wired) {
+            hide.dataset.wired = '1';
+            hide.addEventListener('click', () => {
+                setFirstWeekFlag(firstWeekKey('hidden', orgId));
+                box.hidden = true;
+            });
+        }
+        box.hidden = false;
+    } catch (e) {
+        console.warn('[Dashboard] first week skipped:', e);
+    }
 }
 
 // ===== Preview QR Code =====

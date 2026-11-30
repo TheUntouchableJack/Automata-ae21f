@@ -1573,7 +1573,8 @@
             color: var(--color-text-secondary);
         }
 
-        .edit-profile-form input {
+        .edit-profile-form input,
+        .edit-profile-form select {
             width: 100%;
             padding: 14px 16px;
             font-size: 16px;
@@ -1584,13 +1585,19 @@
             transition: all 0.2s ease;
         }
 
-        .edit-profile-form input:focus {
+        .edit-profile-form input:focus,
+        .edit-profile-form select:focus {
             outline: none;
             border-color: var(--app-primary);
             box-shadow: 0 0 0 3px rgba(var(--app-primary-rgb), 0.1);
         }
 
         .edit-profile-form input::placeholder {
+            color: var(--color-text-muted);
+        }
+
+        .edit-profile-form .form-hint {
+            font-size: 12px;
             color: var(--color-text-muted);
         }
 
@@ -2659,6 +2666,30 @@
                 <div class="form-group">
                     <label for="edit-phone">Phone</label>
                     <input type="tel" id="edit-phone" placeholder="+1 (555) 123-4567">
+                </div>
+                <!-- Birthday (month + day, no year): member_set_birthday / member_get_birthday (20261130000005) -->
+                <div class="form-group" id="edit-birthday-group">
+                    <label for="edit-birth-month">Birthday <span class="form-hint">(optional, for a birthday treat)</span></label>
+                    <div class="form-row">
+                        <select id="edit-birth-month" aria-label="Birthday month">
+                            <option value="">Month</option>
+                            <option value="1">January</option>
+                            <option value="2">February</option>
+                            <option value="3">March</option>
+                            <option value="4">April</option>
+                            <option value="5">May</option>
+                            <option value="6">June</option>
+                            <option value="7">July</option>
+                            <option value="8">August</option>
+                            <option value="9">September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12">December</option>
+                        </select>
+                        <select id="edit-birth-day" aria-label="Birthday day">
+                            <option value="">Day</option>
+                        </select>
+                    </div>
                 </div>
             </div>
 
@@ -5083,8 +5114,62 @@
             editEmail.readOnly = true;
             document.getElementById('edit-phone').value = currentMember?.phone || '';
 
+            loadBirthday();
             modal.classList.add('active');
         }
+
+        // ===== Birthday (month + day) =====
+        // The engine's 9:00 run sends the app's birthday email (and its bonus) on the day.
+        let savedBirthday = { month: null, day: null };
+
+        function birthdayMaxDay(month) {
+            const m = Number(month);
+            if (m === 2) return 29; // Feb 29 is allowed: celebrated on Feb 28 in other years
+            return [4, 6, 9, 11].includes(m) ? 30 : 31;
+        }
+
+        function fillBirthDays(month, keepDay) {
+            const daySel = document.getElementById('edit-birth-day');
+            if (!daySel) return;
+            const max = month ? birthdayMaxDay(month) : 31;
+            const want = keepDay !== undefined ? String(keepDay || '') : daySel.value;
+            daySel.innerHTML = '<option value="">Day</option>' +
+                Array.from({ length: max }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+            daySel.value = Number(want) >= 1 && Number(want) <= max ? want : '';
+        }
+
+        function showBirthday(b) {
+            const monthSel = document.getElementById('edit-birth-month');
+            if (!monthSel) return;
+            monthSel.value = b?.month ? String(b.month) : '';
+            fillBirthDays(monthSel.value, b?.day || '');
+        }
+
+        async function loadBirthday() {
+            showBirthday(savedBirthday);
+            if (!currentApp?.id || typeof supabaseClient === 'undefined') return;
+            try {
+                const { data, error } = await supabaseClient.rpc('member_get_birthday', { p_app_id: currentApp.id });
+                if (error || !data) return;
+                savedBirthday = { month: data.month ?? null, day: data.day ?? null };
+                showBirthday(savedBirthday);
+            } catch (e) {
+                console.warn('Birthday not loaded:', e);
+            }
+        }
+
+        // null when nothing changed; { month, day } (both null = clear) when it did; throws when half-filled.
+        function birthdayChange() {
+            const m = document.getElementById('edit-birth-month')?.value || '';
+            const d = document.getElementById('edit-birth-day')?.value || '';
+            if ((m && !d) || (!m && d)) throw new Error('Pick both a month and a day for your birthday.');
+            const month = m ? Number(m) : null;
+            const day = d ? Number(d) : null;
+            if (month === (savedBirthday.month ?? null) && day === (savedBirthday.day ?? null)) return null;
+            return { month, day };
+        }
+
+        document.getElementById('edit-birth-month')?.addEventListener('change', (e) => fillBirthDays(e.target.value));
 
         function closeEditProfile() {
             document.getElementById('edit-profile-modal').classList.remove('active');
@@ -5097,6 +5182,9 @@
             btn.textContent = 'Saving...';
 
             try {
+                // A half-filled birthday stops the save before anything is written.
+                const birthday = birthdayChange();
+
                 // Call RPC to update profile
                 const phoneRaw = document.getElementById('edit-phone').value.trim();
                 const phoneFormatted = phoneRaw ? formatPhoneE164(phoneRaw) : null;
@@ -5125,6 +5213,17 @@
 
                 // Update local state
                 currentMember = { ...currentMember, ...result.member };
+
+                if (birthday) {
+                    const { data: bd, error: bdError } = await supabaseClient.rpc('member_set_birthday', {
+                        p_app_id: currentApp.id,
+                        p_month: birthday.month,
+                        p_day: birthday.day
+                    });
+                    if (bdError) throw bdError;
+                    if (!bd?.success) throw new Error(bd?.error_message || 'Birthday not saved');
+                    savedBirthday = { month: bd.month ?? null, day: bd.day ?? null };
+                }
 
                 // Re-render the app to show updated info
                 renderApp();

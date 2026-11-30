@@ -308,7 +308,7 @@ describe('wiring', () => {
     expect(offer.nextElementSibling.id).toBe('member-cap-warning')
   })
   it('script order: plan-limits, then plan-offer, then the page script; css versioned on its own', () => {
-    for (const [html, page] of [[DASH_HTML, 'dashboard.js?v=31'], [INTEL_HTML, 'intelligence.js?v=17']]) {
+    for (const [html, page] of [[DASH_HTML, 'dashboard.js?v=32'], [INTEL_HTML, 'intelligence.js?v=17']]) {
       const pl = html.indexOf('plan-limits.js?v=5"')
       const po = html.indexOf('plan-offer.js?v=2"')
       const auth = html.indexOf('auth.js?v=')

@@ -37,6 +37,9 @@ fcmMessaging.onBackgroundMessage((payload) => {
 // social.js/social.css until the cache name changes and the old caches are
 // evicted — a ?v= bump in the HTML alone is not enough once the HTML itself is
 // cached.
+// v26 (2026-11-30, birthdays): Edit Profile has an optional Birthday (month + day) saved with
+// member_set_birthday. A cached v25 app.html has no field, so no returning member could add one.
+//
 // v25 (2026-11-22, member sign-in): loyalty members sign in with an emailed code and
 // a real Supabase session (storageKey royalty-member-auth). index.html lost its PIN
 // forms and app.html calls check_in / member_* RPCs keyed on auth.uid(). A cached
@@ -180,9 +183,9 @@ fcmMessaging.onBackgroundMessage((payload) => {
 // so a returning PWA still serving cached v10 app.html would pair old client code
 // with the new shapes — the "this is you" highlight silently off. Mandatory, not
 // cosmetic.
-const CACHE_NAME = 'royalty-rewards-v25';
-const STATIC_CACHE = 'royalty-static-v25';
-const DYNAMIC_CACHE = 'royalty-dynamic-v25';
+const CACHE_NAME = 'royalty-rewards-v26';
+const STATIC_CACHE = 'royalty-static-v26';
+const DYNAMIC_CACHE = 'royalty-dynamic-v26';
 
 // Static assets to cache on install.
 //

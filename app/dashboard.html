@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css">
-    <link rel="stylesheet" href="dashboard.css?v=2">
+    <link rel="stylesheet" href="dashboard.css?v=3">
     <link rel="stylesheet" href="plan-offer.css?v=2">
     <link rel="stylesheet" href="sidebar.css?v=5">
     <link rel="stylesheet" href="../i18n/i18n.css">
@@ -88,6 +88,15 @@
                         </div>
                         <a href="/app/upgrade.html" class="btn btn-sm btn-primary" id="upgrade-signal-cta"></a>
                     </div>
+                    <!-- A new owner's first week (renderFirstWeek): hidden when all done, at 10+ customers, or hidden by the owner -->
+                    <section class="first-week" id="first-week" aria-labelledby="first-week-title" hidden>
+                        <div class="first-week-head">
+                            <h3 class="first-week-title" id="first-week-title" data-i18n="dashboard.firstWeekTitle">Your first week</h3>
+                            <span class="first-week-progress" id="first-week-progress"></span>
+                            <button type="button" class="first-week-hide" id="first-week-hide" data-i18n="dashboard.firstWeekHide">Hide</button>
+                        </div>
+                        <ol class="first-week-list" id="first-week-list"></ol>
+                    </section>
                     <!-- What Royal did this week (royal_week_summary) -->
                     <section class="royal-week" id="royal-week" aria-labelledby="royal-week-title" hidden>
                         <h3 class="royal-week-title" id="royal-week-title" data-i18n="dashboard.weekTitle">What Royal did this week</h3>
@@ -528,7 +537,7 @@
     <script src="shared/ai-templates.js?v=1"></script>
     <script src="ai-feed.js?v=6"></script>
     <script src="qr-sign.js?v=1"></script>
-    <script src="dashboard.js?v=31"></script>
+    <script src="dashboard.js?v=32"></script>
     <script src="/js/ai-status.js?v=1"></script>
     <script>window.AiStatus && window.AiStatus.showBannerIfOff();</script>
 </body>
