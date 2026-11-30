@@ -190,11 +190,18 @@ describe('the page for each kind of org', () => {
     }
     expect($('manage-billing-link').style.display).toBe('none')
     expect($('page-subtitle').textContent).toMatch(/No card needed/)
+    expect($('billing-note').textContent).toMatch(/^14-day free trial, no card needed/)
   })
   it('free org that had a subscription: no trial promised', () => {
     window.__up.set(HAD_ONE, 'owner'); window.__up.render()
     expect(btn('growth').textContent).toBe('Subscribe')
     expect($('page-subtitle').textContent).not.toMatch(/free trial/)
+    // The footnote under the plans too (path-to-10 Round A, 2026-11-30)
+    expect($('billing-note').textContent).toBe('Billed monthly or annually. Cancel anytime.')
+  })
+  it('a subscriber is never promised a trial in the footnote', () => {
+    window.__up.set(GROWTH, 'owner'); window.__up.render()
+    expect($('billing-note').textContent).not.toMatch(/trial/)
   })
   it('Growth subscriber: banner says Growth + Trial; Growth is current; others change plan in the portal', () => {
     window.__up.set(GROWTH, 'owner'); window.__up.render()
@@ -390,8 +397,8 @@ describe('the page stays English-only and current', () => {
     expect(JS).toMatch(/UPGRADE_TIER_ORDER = \{ free: 0, starter: 1, growth: 2, scale: 3, pro: 2, max: 3 \}/)
   })
   it('returning browsers get the new files', () => {
-    expect(HTML).toContain('upgrade.js?v=2"')
+    expect(HTML).toContain('upgrade.js?v=3"')
     expect(HTML).toContain('upgrade.css?v=2"')
-    expect(HTML).toContain('plan-limits.js?v=3"')
+    expect(HTML).toContain('plan-limits.js?v=4"')
   })
 })

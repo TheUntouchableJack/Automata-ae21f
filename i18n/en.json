@@ -257,7 +257,7 @@
       "desc": "Experience Royal",
       "f1": "Up to 250 customers",
       "f2": "Full loyalty program",
-      "f3": "20 Royal chat queries/mo",
+      "f3": "5 Royal questions/mo",
       "f4": "Points, rewards & referrals",
       "cta": "Start Free"
     },
@@ -444,7 +444,7 @@
       "q1": "What is a \"customer\"?",
       "a1": "A customer is someone who joins your loyalty program. Each unique email or phone number counts as one customer, regardless of how many visits they make.",
       "q2": "What does Royal AI do?",
-      "a2": "Royal is your AI marketing assistant. On Free, you get 20 queries/month to taste the AI. On Pro, Royal runs autonomously — learning your business, creating automations, and sending campaigns without asking. On Max, Royal also proves ROI by tracking which campaigns drive store visits.",
+      "a2": "Royal is your AI marketing assistant. On Free, you get 5 Royal questions a month to try it. On Starter, Royal drafts campaigns and automations for you to approve. On Growth, Royal runs autonomously: learning your business, creating automations, and sending campaigns without asking. On Scale, Royal also proves ROI by tracking which campaigns drive store visits.",
       "q3": "Do I need a credit card to start?",
       "a3": "No. You can start with our free plan or begin a 14-day trial of any paid plan without entering a credit card. Upgrade when you're ready.",
       "q4": "What's the difference between LTD and subscriptions?",
@@ -884,7 +884,7 @@
     "subtitle": "AI-powered insights and recommendations for your business",
     "freePlanBadge": "Free plan — Ask Royal anything",
     "emptyCaption": "Royal is your AI brain. Ask questions, get suggestions, and upgrade when you're ready for Royal to take action on its own.",
-    "seeProLink": "See what Pro unlocks →",
+    "seeProLink": "See what paid plans unlock →",
     "starterLabel": "Not sure where to start? Try one of these:",
     "starters": {
       "automations": "What automations should I set up for my business?",
@@ -994,7 +994,8 @@
     "suggestions": {
       "peakSeason": "How do I make the most of my {month} peak season?",
       "avgSpend": "How can I raise my average customer spend above ${value}?"
-    }
+    },
+    "questionLimitReached": "You've used your {limit} Royal questions this month. Upgrade to keep asking."
   },
   "projects": {
     "recommended": "Recommended Projects"
@@ -2016,8 +2017,8 @@
     "exploreOwn": "I'll explore on my own",
     "completed": "Completed",
     "lockedHint": "Complete step 1 first",
-    "automationsTitle": "Suggested Automations",
-    "automationsDesc": "We've drafted 4 automations based on your business: Welcome Message, Visit Bonus, At-Risk Check-in, and Win-Back Offer. Review and activate the ones that fit your strategy.",
+    "automationsTitle": "Your Automations",
+    "automationsDesc": "Automations send win-backs, birthday treats and streak bonuses for you. Pick the ones you want on the Automations page.",
     "automationsLink": "Review Automations",
     "appTitle": "Your New Application",
     "appDesc": "{name} Rewards is ready to customize. Add your branding, set point values, and configure rewards before sharing with customers.",
@@ -2033,7 +2034,11 @@
     "confirmDismissConfirm": "Yes, dismiss",
     "rewardsTitle": "Rewards Program",
     "rewardsDesc": "Set up rewards your customers will love. Create point-based perks, tier exclusives, or let AI suggest the best rewards for your business.",
-    "rewardsLink": "Browse Rewards"
+    "rewardsLink": "Browse Rewards",
+    "automationsOnDesc": "{count} automations are on. Royal sends win-backs, birthday treats and streak bonuses for you. Switch any of them off on the Automations page.",
+    "automationsReadyDesc": "Your automations are ready: win-back, birthday, streak bonuses, tier and milestone messages. They are off until you switch them on.",
+    "automationsOnLink": "See what's on",
+    "automationsReadyLink": "Turn them on"
   },
   "ctaBand": {
     "build1": "Build your program free — see it before you sign up",

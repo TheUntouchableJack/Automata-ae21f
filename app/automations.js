@@ -57,6 +57,10 @@ async function initAutomations() {
     // Setup event listeners
     setupEventListeners();
 
+    // ?view=lifecycle (the welcome card's link) opens the automations Royal runs for the app.
+    const wantView = new URLSearchParams(window.location.search || '').get('view');
+    if (wantView === 'lifecycle') showLifecycleView();
+
     // Populate templates grid
     populateTemplatesGrid();
 
@@ -330,9 +334,22 @@ function resetPagination() {
 }
 
 // ===== Empty State =====
+/** Switch to the lifecycle view (the automations Royal runs for the app). */
+function showLifecycleView() {
+    const btn = document.querySelector('.view-toggle-btn[data-view="lifecycle"]');
+    if (btn && currentView !== 'lifecycle') btn.click();
+}
+
 function updateEmptyState() {
     const title = document.getElementById('empty-title');
     const message = document.getElementById('empty-message');
+    // A real next step instead of a dead end: owners have no projects in the simple nav.
+    const action = document.getElementById('empty-action');
+    if (action) {
+        const offer = currentView !== 'lifecycle' && currentFilter === 'all' && !searchQuery;
+        action.style.display = offer ? 'inline-flex' : 'none';
+        action.onclick = offer ? showLifecycleView : null;
+    }
 
     if (currentView === 'lifecycle') {
         // Lifecycle view empty states
@@ -370,7 +387,7 @@ function updateEmptyState() {
                 break;
             default:
                 title.textContent = searchQuery ? 'No automations found' : 'No automations yet';
-                message.textContent = searchQuery ? 'Try a different search term.' : 'Create your first automation from a project.';
+                message.textContent = searchQuery ? 'Try a different search term.' : 'Royal has ready-made automations for your app: win-back, birthday, streak bonuses and more.';
         }
     }
 }

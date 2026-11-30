@@ -1842,7 +1842,7 @@ const CrownDashboard = (function() {
     // Prompt/Intelligence state
     const promptState = {
         sessionId: null,
-        usage: { used: 0, limit: 0, unlimited: false },
+        usage: { used: 0, limit: 0, unlimited: false, isFree: false },
         loading: false,
         orgData: null,
         threadId: null
@@ -1957,13 +1957,59 @@ const CrownDashboard = (function() {
                 ? getOrgLimits(org)
                 : (typeof PlanLimits !== 'undefined' ? PlanLimits.getOrgLimits(org) : {});
 
-            // No monthly quota anymore - Royal AI is capability-based
-            promptState.usage.limit = limits.max_automations || 0;
-            promptState.usage.unlimited = limits.max_automations === -1;
+            // Royal questions a month: the same number the server enforces (royal-ai-prompt reads
+            // _shared/plan-limits.ts). Free 5, Starter 100, Growth 500, Scale 2,000; -1 = unlimited.
+            const queries = typeof limits.royal_queries_monthly === 'number' ? limits.royal_queries_monthly : 0;
+            promptState.usage.limit = queries;
+            promptState.usage.unlimited = queries === -1;
+            promptState.usage.isFree = (limits.max_automations || 0) === 0;
+            promptState.usage.used = await countQuestionsThisMonth(org.id);
 
             updatePromptUI();
+            if (!promptState.usage.unlimited && promptState.usage.used >= promptState.usage.limit && promptState.usage.allowed !== false) {
+                showQuestionLimit(promptState.usage.limit, false);
+            }
         } catch (e) {
             console.warn('Failed to load prompt usage:', e);
+        }
+    }
+
+    // Questions this org asked Royal this month (the server counts the same rows). 0 on any error:
+    // the server still enforces the limit.
+    async function countQuestionsThisMonth(orgId) {
+        try {
+            const start = new Date();
+            start.setUTCDate(1);
+            start.setUTCHours(0, 0, 0, 0);
+            const { count, error } = await supabase
+                .from('ai_prompts')
+                .select('id', { count: 'exact', head: true })
+                .eq('organization_id', orgId)
+                .gte('created_at', start.toISOString());
+            if (error) return 0;
+            return count || 0;
+        } catch (e) {
+            return 0;
+        }
+    }
+
+    // The monthly question limit is reached: say so in the prompt box (the upgrade card), and in
+    // the chat when the owner just asked. Never an alert().
+    function showQuestionLimit(limit, inChat) {
+        const n = typeof limit === 'number' && limit >= 0 ? limit : promptState.usage.limit;
+        promptState.usage.used = Math.max(promptState.usage.used || 0, n);
+        const text = _suggestText('intelligence.questionLimitReached', '')
+            .replace('{limit}', String(n))
+            || `You've used your ${n} Royal questions this month. Upgrade to keep asking.`;
+        const overlay = document.getElementById('prompt-upgrade-overlay');
+        if (overlay) {
+            const p = overlay.querySelector('p');
+            if (p) p.textContent = text;
+            overlay.style.display = 'flex';
+        }
+        if (inChat && typeof ChatThread !== 'undefined') {
+            ChatThread.appendMessage('assistant', text);
+            ChatThread.scrollToBottom();
         }
     }
 
@@ -1982,7 +2028,7 @@ const CrownDashboard = (function() {
         // Onboarding card: show for free users unless previously dismissed
         if (onboardingCard) {
             const dismissed = localStorage.getItem('royalty_onboarding_card_dismissed');
-            const isFree = promptState.usage.limit === 0 && !promptState.usage.unlimited;
+            const isFree = promptState.usage.isFree === true;
 
             if (isFree && !dismissed) {
                 onboardingCard.style.display = 'block';
@@ -2679,9 +2725,15 @@ const CrownDashboard = (function() {
             }
         }
 
-        // Check usage limit
+        // Check usage limit: the upgrade card, never a blocking dialog
         if (!promptState.usage.unlimited && promptState.usage.used >= promptState.usage.limit) {
-            alert(window.t ? window.t('errors.promptLimit') : 'You\'ve reached your monthly prompt limit. Upgrade your plan for more.');
+            if (typeof ChatThread !== 'undefined') {
+                ChatThread.activateChatTab();
+                ChatThread.appendMessage('user', prompt);
+            }
+            showQuestionLimit(promptState.usage.limit, true);
+            textarea.value = '';
+            textarea.style.height = 'auto';
             // Reset loading state since we're not proceeding
             promptState.loading = false;
             sendBtn.disabled = false;
@@ -2791,6 +2843,8 @@ const CrownDashboard = (function() {
                     window.AiStatus.showBannerIfOff();
                 } else if (e && e.aiBusy) {
                     ChatThread.appendMessage('assistant', e.message);
+                } else if (e && e.upgradeRequired) {
+                    showQuestionLimit(e.limit, true);
                 } else {
                     ChatThread.appendMessage('assistant', 'Sorry, I encountered an error. Please try again.');
                 }
@@ -2917,6 +2971,13 @@ const CrownDashboard = (function() {
                 const unavailable = new Error('AI_UNAVAILABLE');
                 unavailable.aiUnavailable = true;
                 throw unavailable;
+            }
+            // The month's Royal questions are used up (429 upgrade_required): the upgrade card.
+            if (errBody && (errBody.code === 'upgrade_required' || errBody.upgrade_required === true)) {
+                const limitErr = new Error('UPGRADE_REQUIRED');
+                limitErr.upgradeRequired = true;
+                limitErr.limit = typeof errBody.limit === 'number' ? errBody.limit : undefined;
+                throw limitErr;
             }
             if (errBody && errBody.code === 'ai_busy') {
                 const busy = new Error(errBody.error || 'Royal AI is busy. Try again in a minute.');

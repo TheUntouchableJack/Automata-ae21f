@@ -32,7 +32,7 @@ const PLAN_LIMITS = {
         sms_monthly: 0,
         // Royal AI capabilities - limited chat only
         royal_chat: true,
-        royal_queries_monthly: 20, // Limited to 20 queries/month
+        royal_queries_monthly: 5, // 5 Royal questions a month (same number on the server: _shared/plan-limits.ts)
         max_automations: 0, // Royal can suggest but not act
         review_mode: false,
         autonomous_mode: false,
@@ -267,6 +267,7 @@ const PLAN_LIMITS = {
         sms_monthly: 500,
         // Unlocks Growth-level Royal AI capabilities
         royal_chat: true,
+        royal_queries_monthly: 500,
         max_automations: -1,
         review_mode: true,
         autonomous_mode: true,
@@ -332,6 +333,7 @@ function getPlanLimits(org) {
                 baseLimits.sms_monthly = pro.sms_monthly;
                 // Unlock all Royal AI capabilities
                 baseLimits.royal_chat = pro.royal_chat;
+                baseLimits.royal_queries_monthly = pro.royal_queries_monthly;
                 baseLimits.max_automations = pro.max_automations;
                 baseLimits.review_mode = pro.review_mode;
                 baseLimits.autonomous_mode = pro.autonomous_mode;
@@ -490,7 +492,7 @@ function getLimitMessage(limitType, limit, org) {
     // SMS/Email specific messages with bundle upsell
     if (limitType === 'sms_monthly') {
         if (planType === 'appsumo_lifetime' && !org.has_royalty_pro) {
-            return 'SMS campaigns require Royalty Pro ($49/mo). Unlock 500 SMS/month plus Royal AI.';
+            return 'SMS campaigns require Royalty Pro ($79/mo). Unlock 500 SMS/month plus Royal AI.';
         }
         return `You've used all ${formatLimit(limit)} SMS this month. Purchase an SMS bundle ($15/100) or wait for monthly reset.`;
     }
@@ -525,7 +527,7 @@ function getFeatureUpgradeMessage(feature, org) {
     const messages = {
         // Royal AI features
         royal_chat: org.plan_type === 'appsumo_lifetime'
-            ? 'Royal AI chat requires Royalty Pro ($49/mo). Let Royal help run your marketing.'
+            ? 'Royal AI chat requires Royalty Pro ($79/mo). Let Royal help run your marketing.'
             : 'Upgrade to Starter ($19.99/mo) to chat with Royal and get AI recommendations.',
         autonomous_mode: 'Autonomous Mode is available on Growth ($39.99/mo). Let Royal send campaigns without asking.',
         business_learning: 'Business Learning is available on Growth ($39.99/mo). Royal learns your margins, busy times, and customer patterns.',
@@ -552,7 +554,7 @@ function getUpgradeOptions(org) {
             options.push({
                 type: 'royalty_pro',
                 label: 'Add Royalty Pro',
-                description: '$49/month - Royal AI + 500 SMS + White-label',
+                description: '$79/month - Royal AI + 500 SMS + White-label',
                 action: 'upgrade',
                 tier: 'royalty_pro',
                 featured: true

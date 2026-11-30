@@ -6,6 +6,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { wrapEmail } from '../_shared/email-template.ts'
 import { loadBusinessProfile } from '../_shared/knowledge.ts'
+import { batchAudience } from '../_shared/batch-audience.ts'
 
 function log(level: 'info' | 'warn' | 'error', message: string, context?: Record<string, unknown>): void {
   const entry = { level, message, timestamp: new Date().toISOString(), service: 'message-sender', ...context }
@@ -459,10 +460,20 @@ async function processBatch(
     .update({ status: 'sending' })
     .eq('id', batch.id)
 
-  // Get target members
-  let memberIds: string[] = batch.member_ids || []
+  // Get target members: an explicit list, or a KNOWN segment. Anything else fails the batch;
+  // it never falls through to every member (_shared/batch-audience.ts).
+  const audience = batchAudience(batch)
+  if (audience.kind === 'none') {
+    log('warn', 'Batch refused: no audience', { batch_id: batch.id, segment: batch.segment, reason: audience.reason })
+    await supabase
+      .from('app_message_batches')
+      .update({ status: 'failed', total_recipients: 0 })
+      .eq('id', batch.id)
+    return stats
+  }
+  let memberIds: string[] = audience.kind === 'members' ? audience.ids : []
 
-  if (!memberIds.length && batch.segment) {
+  if (audience.kind === 'segment') {
     // Get members by segment
     let query = supabase
       .from('app_members')
@@ -470,7 +481,9 @@ async function processBatch(
       .eq('app_id', batch.app_id)
       .is('deleted_at', null)
 
-    switch (batch.segment) {
+    switch (audience.segment) {
+      case 'all':
+        break
       case 'vip':
         query = query.in('tier', ['gold', 'platinum'])
         break
@@ -694,7 +707,15 @@ Deno.serve(async (req) => {
     const result: Record<string, unknown> = { timestamp: new Date().toISOString() }
 
     if (mode === 'send_single') {
-      // Direct send to a single member (for testing)
+      // Direct send to a single member (for testing). Service role only (2026-11-30): this function
+      // has no gateway JWT check, and this mode sent any text to any member for anyone who asked.
+      // Nothing in the repo calls it.
+      const bearer = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')
+      if (!bearer || bearer !== supabaseServiceKey) {
+        return new Response(JSON.stringify({ error: 'Service role only' }), {
+          status: 403, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' }
+        })
+      }
       const { member_id, channel, subject, body: messageBody } = body
 
       const { data: member } = await supabase

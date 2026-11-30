@@ -10,6 +10,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { checkRateLimit, rateLimitHeaders } from '../_shared/rate-limit.ts'
 import { MODEL_SONNET, MODEL_SONNET_DISPLAY_NAME, sonnetExtras, anthropicHeaders, responseText, THINKING_HEADROOM } from '../_shared/claude.ts'
 import { assertAiEnabled, claudeFailureText, isAiUnavailableError, aiErrorResponse, noteAiSuccess } from '../_shared/ai-status.ts'
+import { royalQuestionAllowed } from '../_shared/plan-limits.ts'
 
 // Module imports
 import type { ToolContext, PromptRequest, PromptResponse, DiscoveryQuestion, ContentBlock, TextBlock, ToolUseBlock, ClaudeToolResponse } from './types.ts'
@@ -685,28 +686,25 @@ Current autonomy status: ${rawBody.context && typeof rawBody.context === 'object
       .eq('organization_id', organizationId)
       .gte('created_at', startOfMonth.toISOString())
 
+    // One set of limits (_shared/plan-limits.ts = app/plan-limits.js = the pricing page):
+    // Free 5 Royal questions a month, Starter 100, Growth 500, Scale 2,000.
     const { data: org } = await supabase
       .from('organizations')
-      .select('plan_type, subscription_tier')
+      .select('plan_type, subscription_tier, appsumo_tier, has_royalty_pro, plan_limits_override')
       .eq('id', organizationId)
       .single()
 
-    const tier = org?.subscription_tier || org?.plan_type || 'free'
-    const limits: Record<string, number> = {
-      'free': 0,
-      'appsumo_tier1': 0,
-      'appsumo_tier2': 0,
-      'appsumo_tier3': 0,
-      'starter': 30,
-      'growth': 100,
-      'scale': Infinity,
-      'enterprise': Infinity
-    }
-    const monthlyLimit = limits[tier] ?? 0
-
-    if (monthlyLimit !== Infinity && (monthlyUsage || 0) >= monthlyLimit) {
+    const quota = royalQuestionAllowed(org, monthlyUsage || 0)
+    if (!quota.allowed) {
       return new Response(
-        JSON.stringify({ success: false, error: 'Monthly prompt limit reached', upgrade_required: true }),
+        JSON.stringify({
+          success: false,
+          error: 'Monthly Royal question limit reached',
+          code: 'upgrade_required',
+          upgrade_required: true,
+          limit: quota.limit,
+          used: monthlyUsage || 0
+        }),
         { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }

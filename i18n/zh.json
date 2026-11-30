@@ -257,7 +257,7 @@
       "desc": "体验Royal",
       "f1": "最多250位客户",
       "f2": "完整会员计划",
-      "f3": "每月20次Royal聊天",
+      "f3": "每月向Royal提问5次",
       "f4": "积分、奖励和推荐",
       "cta": "免费开始"
     },
@@ -561,7 +561,7 @@
     "subtitle": "为您的业务提供AI驱动的洞察和建议",
     "freePlanBadge": "免费计划 — 随便问 Royal",
     "emptyCaption": "Royal 是您的 AI 大脑。提问、获取建议，当您准备好让 Royal 自主行动时再升级。",
-    "seeProLink": "了解 Pro 解锁的功能 →",
+    "seeProLink": "了解付费方案解锁的功能 →",
     "starterLabel": "不确定从哪里开始？试试这些：",
     "starters": {
       "automations": "我应该为我的业务设置哪些自动化？",
@@ -671,7 +671,8 @@
     "suggestions": {
       "peakSeason": "我该如何充分利用{month}的旺季？",
       "avgSpend": "我该如何将顾客的平均消费提高到 {value} 美元以上？"
-    }
+    },
+    "questionLimitReached": "您本月的{limit}次Royal提问已用完。升级方案即可继续提问。"
   },
   "projects": {
     "recommended": "推荐项目"
@@ -2016,8 +2017,8 @@
     "exploreOwn": "我自己探索",
     "completed": "已完成",
     "lockedHint": "请先完成第 1 步",
-    "automationsTitle": "建议的自动化",
-    "automationsDesc": "我们根据您的业务制定了4个自动化方案：欢迎消息、访问奖励、风险检查和挽回优惠。审查并激活适合您策略的方案。",
+    "automationsTitle": "您的自动化",
+    "automationsDesc": "自动化会替您发送召回消息、生日礼遇和连续到访奖励。在“自动化”页面选择您需要的。",
     "automationsLink": "查看自动化",
     "appTitle": "您的新应用",
     "appDesc": "{name} Rewards 已准备好进行自定义。添加您的品牌，设置积分值，并在与客户分享之前配置奖励。",
@@ -2033,7 +2034,11 @@
     "confirmDismissConfirm": "是的，关闭",
     "rewardsTitle": "奖励计划",
     "rewardsDesc": "设置客户喜爱的奖励。创建积分福利、等级专属优惠，或让AI为您推荐最佳奖励方案。",
-    "rewardsLink": "浏览奖励"
+    "rewardsLink": "浏览奖励",
+    "automationsOnDesc": "已开启{count}项自动化。Royal会替您发送召回消息、生日礼遇和连续到访奖励。可在“自动化”页面关闭任意一项。",
+    "automationsReadyDesc": "您的自动化已准备就绪：召回、生日、连续到访奖励、等级与里程碑消息。在您开启之前它们保持关闭。",
+    "automationsOnLink": "查看已开启的项目",
+    "automationsReadyLink": "开启它们"
   },
   "ctaBand": {
     "build1": "免费创建您的方案——注册前先看看",

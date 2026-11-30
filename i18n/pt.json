@@ -257,7 +257,7 @@
       "desc": "Experimente Royal",
       "f1": "Até 250 clientes",
       "f2": "Programa de fidelidade completo",
-      "f3": "20 consultas Royal chat/mês",
+      "f3": "5 perguntas ao Royal/mês",
       "f4": "Pontos, recompensas e indicações",
       "cta": "Começar Grátis"
     },
@@ -561,7 +561,7 @@
     "subtitle": "Insights e recomendações baseadas em IA para seu negócio",
     "freePlanBadge": "Plano gratuito — Pergunte a Royal o que quiser",
     "emptyCaption": "Royal é o seu cérebro de IA. Faça perguntas, receba sugestões e faça upgrade quando estiver pronto para Royal agir sozinho.",
-    "seeProLink": "Veja o que o Pro desbloqueia →",
+    "seeProLink": "Veja o que os planos pagos desbloqueiam →",
     "starterLabel": "Não sabe por onde começar? Experimente uma destas:",
     "starters": {
       "automations": "Que automatizações devo configurar para o meu negócio?",
@@ -671,7 +671,8 @@
     "suggestions": {
       "peakSeason": "Como aproveito ao máximo minha alta temporada de {month}?",
       "avgSpend": "Como posso aumentar o gasto médio dos clientes acima de ${value}?"
-    }
+    },
+    "questionLimitReached": "Você usou suas {limit} perguntas ao Royal deste mês. Faça upgrade para continuar perguntando."
   },
   "projects": {
     "recommended": "Projetos Recomendados"
@@ -2016,8 +2017,8 @@
     "exploreOwn": "Vou explorar por conta própria",
     "completed": "Concluído",
     "lockedHint": "Conclua o passo 1 primeiro",
-    "automationsTitle": "Automações sugeridas",
-    "automationsDesc": "Preparamos 4 automações baseadas no seu negócio: Mensagem de boas-vindas, Bônus de visita, Verificação de risco e Oferta de reconquista. Revise e ative as que se adequam à sua estratégia.",
+    "automationsTitle": "Suas automações",
+    "automationsDesc": "As automações enviam por você mensagens de reconquista, presentes de aniversário e bônus de sequência. Escolha as que quiser na página Automações.",
     "automationsLink": "Revisar automações",
     "appTitle": "Seu novo aplicativo",
     "appDesc": "{name} Rewards está pronto para personalizar. Adicione sua marca, defina valores de pontos e configure recompensas antes de compartilhar com clientes.",
@@ -2033,7 +2034,11 @@
     "confirmDismissConfirm": "Sim, dispensar",
     "rewardsTitle": "Programa de recompensas",
     "rewardsDesc": "Configure recompensas que seus clientes vão adorar. Crie benefícios por pontos, exclusivos por nível, ou deixe a IA sugerir as melhores recompensas.",
-    "rewardsLink": "Ver recompensas"
+    "rewardsLink": "Ver recompensas",
+    "automationsOnDesc": "{count} automações estão ativas. O Royal envia por você mensagens de reconquista, presentes de aniversário e bônus de sequência. Desative qualquer uma na página Automações.",
+    "automationsReadyDesc": "Suas automações estão prontas: reconquista, aniversário, bônus de sequência, mensagens de nível e de marcos. Ficam desativadas até você ativá-las.",
+    "automationsOnLink": "Ver o que está ativo",
+    "automationsReadyLink": "Ativá-las"
   },
   "ctaBand": {
     "build1": "Crie o seu programa grátis — veja-o antes de se registar",

@@ -1916,19 +1916,8 @@ async function handleCreateProject(e) {
     const createBtn = document.getElementById('create-btn');
     const originalText = createBtn.textContent;
 
-    // Check limit before creating
-    if (orgLimits && currentUsage && typeof checkLimit === 'function') {
-        const limitCheck = checkLimit(
-            currentOrganization,
-            { projects: currentUsage.projects_count || 0 },
-            'projects'
-        );
-
-        if (!limitCheck.allowed) {
-            showUpgradeModal('projects', limitCheck);
-            return;
-        }
-    }
+    // No plan limits projects (PLAN_LIMITS has no 'projects' key): the old check here could never
+    // fire, and its upgrade modal had no other caller. Both removed 2026-11-30.
 
     createBtn.disabled = true;
     createBtn.textContent = 'Creating...';
@@ -1978,102 +1967,6 @@ async function handleCreateProject(e) {
         createBtn.disabled = false;
         createBtn.textContent = originalText;
         isSubmitting = false;  // Reset guard on error
-    }
-}
-
-// ===== Upgrade Modal =====
-function showUpgradeModal(limitType, limitCheck) {
-    const modal = document.getElementById('upgrade-modal');
-    if (!modal) {
-        // Create modal if it doesn't exist
-        createUpgradeModal();
-    }
-
-    const upgradeTitle = document.getElementById('upgrade-title');
-    const upgradeMessage = document.getElementById('upgrade-message');
-    const upgradeOptions = document.getElementById('upgrade-options');
-
-    // Set title and message
-    const limitNames = {
-        projects: 'Projects',
-        automations: 'Automations',
-        customers: 'Customers',
-        emails_monthly: 'Monthly Emails',
-        ai_analyses: 'AI Analyses'
-    };
-
-    upgradeTitle.textContent = `${limitNames[limitType] || 'Limit'} Reached`;
-    upgradeMessage.textContent = limitCheck.message;
-
-    // Get upgrade options
-    const options = typeof getUpgradeOptions === 'function'
-        ? getUpgradeOptions(currentOrganization)
-        : [];
-
-    upgradeOptions.innerHTML = options.map(opt => `
-        <a href="${opt.action === 'redeem' ? '/app/redeem.html' : '/app/upgrade.html'}" class="upgrade-option">
-            <div class="upgrade-option-icon">
-                ${opt.type === 'stack_code' || opt.type === 'appsumo'
-                    ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>'
-                    : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>'
-                }
-            </div>
-            <div class="upgrade-option-content">
-                <h4>${opt.label}</h4>
-                <p>${opt.description}</p>
-            </div>
-        </a>
-    `).join('');
-
-    document.getElementById('upgrade-modal').classList.add('active');
-}
-
-function createUpgradeModal() {
-    const modalHtml = `
-        <div class="modal-overlay upgrade-modal" id="upgrade-modal">
-            <div class="modal">
-                <div class="modal-header">
-                    <h2 id="upgrade-title">Limit Reached</h2>
-                    <button class="modal-close" onclick="closeUpgradeModal()">
-                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                            <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                        </svg>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <div class="upgrade-icon">
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="10"/>
-                            <line x1="12" y1="8" x2="12" y2="12"/>
-                            <line x1="12" y1="16" x2="12.01" y2="16"/>
-                        </svg>
-                    </div>
-                    <p class="upgrade-message" id="upgrade-message">You've reached your limit.</p>
-                    <div class="upgrade-options" id="upgrade-options">
-                        <!-- Options populated by JS -->
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" onclick="closeUpgradeModal()">Maybe Later</button>
-                </div>
-            </div>
-        </div>
-    `;
-
-    document.body.insertAdjacentHTML('beforeend', modalHtml);
-
-    // Close on overlay click
-    document.getElementById('upgrade-modal').addEventListener('click', (e) => {
-        if (e.target.classList.contains('modal-overlay')) {
-            closeUpgradeModal();
-        }
-    });
-}
-
-function closeUpgradeModal() {
-    const modal = document.getElementById('upgrade-modal');
-    if (modal) {
-        modal.classList.remove('active');
     }
 }
 

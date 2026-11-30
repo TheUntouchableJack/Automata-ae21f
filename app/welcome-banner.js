@@ -60,6 +60,7 @@ const WelcomeBanner = (function() {
 
         render(currentProgress);
         resolveAppLink();
+        resolveAutomationsCard();
 
         // Auto-hide right cards panel when banner is showing
         hidePanel();
@@ -182,21 +183,22 @@ const WelcomeBanner = (function() {
 
         const titles = {
             ai: t('welcome.aiTitle', 'Teach Royal AI'),
-            automations: t('welcome.automationsTitle', 'Suggested Automations'),
+            automations: t('welcome.automationsTitle', 'Your Automations'),
             app: t('welcome.appTitle', 'Your New Application'),
             rewards: t('welcome.rewardsTitle', 'Rewards Program')
         };
 
         const descs = {
             ai: t('welcome.aiDesc', 'Answer a few questions so Royal AI can personalize your automations, rewards, and growth strategy.'),
-            automations: t('welcome.automationsDesc', 'We\'ve drafted 4 automations based on your business: Welcome Message, Visit Bonus, At-Risk Check-in, and Win-Back Offer. Review and activate the ones that fit your strategy.'),
+            // Replaced by resolveAutomationsCard() with what is really on for this org.
+            automations: t('welcome.automationsDesc', 'Automations send win-backs, birthday treats and streak bonuses for you. Pick the ones you want on the Automations page.'),
             app: t('welcome.appDesc', `${escapeBannerText(orgName)} Rewards is ready to customize. Add your branding, set point values, and configure rewards before sharing with customers.`, { name: escapeBannerText(orgName) }),
             rewards: t('welcome.rewardsDesc', 'Set up rewards your customers will love. Create point-based perks, tier exclusives, or let AI suggest the best rewards for your business.')
         };
 
         const links = {
             ai: { href: '#learnings', text: t('welcome.aiLink', 'Get Started') },
-            automations: { href: '/app/automations.html', text: t('welcome.automationsLink', 'Review Automations') },
+            automations: { href: '/app/automations.html?view=lifecycle', text: t('welcome.automationsLink', 'Review Automations') },
             app: { href: appHref, text: t('welcome.appLink', 'Customize App') },
             rewards: { href: '/app/rewards.html', text: t('welcome.rewardsLink', 'Browse Rewards') }
         };
@@ -368,6 +370,36 @@ const WelcomeBanner = (function() {
             document.querySelectorAll('.welcome-cta[data-card="app"]').forEach(a => { a.href = appHref; });
         } catch (e) {
             console.warn('[WelcomeBanner] app link lookup failed:', e);
+        }
+    }
+
+    // Card 2 says what is really on: the org's own app automations (automation_definitions rows
+    // with an app; system templates and owner-lifecycle rows have none).
+    async function resolveAutomationsCard() {
+        if (!supabaseClient || !orgId) return;
+        try {
+            const { data, error } = await supabaseClient
+                .from('automation_definitions')
+                .select('id, is_enabled')
+                .eq('organization_id', orgId)
+                .not('app_id', 'is', null)
+                .eq('is_archived', false);
+            if (error || !data || !data.length) return;
+            const on = data.filter(a => a.is_enabled).length;
+            const desc = on > 0
+                ? t('welcome.automationsOnDesc', `${on} automations are on. Royal sends win-backs, birthday treats and streak bonuses for you. Switch any of them off on the Automations page.`, { count: on })
+                : t('welcome.automationsReadyDesc', 'Your automations are ready: win-back, birthday, streak bonuses, tier and milestone messages. They are off until you switch them on.');
+            const link = on > 0
+                ? t('welcome.automationsOnLink', "See what's on")
+                : t('welcome.automationsReadyLink', 'Turn them on');
+            const card = document.querySelector('.welcome-card[data-card="automations"]');
+            if (!card) return;
+            const p = card.querySelector('p');
+            if (p) p.textContent = desc;
+            const a = card.querySelector('.welcome-cta');
+            if (a) a.textContent = `${link} \u2192`;
+        } catch (e) {
+            console.warn('[WelcomeBanner] automations lookup failed:', e);
         }
     }
 

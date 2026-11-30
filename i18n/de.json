@@ -257,7 +257,7 @@
       "desc": "Royal erleben",
       "f1": "Bis zu 250 Kunden",
       "f2": "Volles Treueprogramm",
-      "f3": "20 Royal Chat-Anfragen/Monat",
+      "f3": "5 Fragen an Royal/Monat",
       "f4": "Punkte, Prämien & Empfehlungen",
       "cta": "Kostenlos Starten"
     },
@@ -561,7 +561,7 @@
     "subtitle": "KI-gestützte Einblicke und Empfehlungen für Ihr Unternehmen",
     "freePlanBadge": "Kostenloser Plan — Fragen Sie Royal alles",
     "emptyCaption": "Royal ist Ihr KI-Gehirn. Stellen Sie Fragen, erhalten Sie Vorschläge und upgraden Sie, wenn Sie bereit sind, Royal eigenständig handeln zu lassen.",
-    "seeProLink": "Entdecken Sie, was Pro freischaltet →",
+    "seeProLink": "Entdecken Sie, was die bezahlten Pläne freischalten →",
     "starterLabel": "Nicht sicher, wo Sie anfangen sollen? Probieren Sie eine davon:",
     "starters": {
       "automations": "Welche Automatisierungen sollte ich für mein Unternehmen einrichten?",
@@ -671,7 +671,8 @@
     "suggestions": {
       "peakSeason": "Wie nutze ich meine Hochsaison im {month} optimal?",
       "avgSpend": "Wie steigere ich den durchschnittlichen Kundenumsatz über {value} $?"
-    }
+    },
+    "questionLimitReached": "Sie haben Ihre {limit} Fragen an Royal für diesen Monat aufgebraucht. Upgraden Sie, um weiter zu fragen."
   },
   "projects": {
     "recommended": "Empfohlene Projekte"
@@ -2016,8 +2017,8 @@
     "exploreOwn": "Ich erkunde selbst",
     "completed": "Abgeschlossen",
     "lockedHint": "Zuerst Schritt 1 abschließen",
-    "automationsTitle": "Vorgeschlagene Automatisierungen",
-    "automationsDesc": "Wir haben 4 Automatisierungen basierend auf Ihrem Geschäft erstellt: Willkommensnachricht, Besuchsbonus, Risiko-Check und Rückgewinnungsangebot. Überprüfen und aktivieren Sie die passenden.",
+    "automationsTitle": "Ihre Automatisierungen",
+    "automationsDesc": "Automatisierungen senden für Sie Rückgewinnungs-Nachrichten, Geburtstagsgeschenke und Serienboni. Wählen Sie die gewünschten auf der Seite Automatisierungen.",
     "automationsLink": "Automatisierungen prüfen",
     "appTitle": "Ihre neue Anwendung",
     "appDesc": "{name} Rewards ist bereit zur Anpassung. Fügen Sie Ihr Branding hinzu, legen Sie Punktwerte fest und konfigurieren Sie Prämien, bevor Sie es mit Kunden teilen.",
@@ -2033,7 +2034,11 @@
     "confirmDismissConfirm": "Ja, schließen",
     "rewardsTitle": "Belohnungsprogramm",
     "rewardsDesc": "Richten Sie Belohnungen ein, die Ihre Kunden lieben werden. Erstellen Sie punktebasierte Vorteile, Stufen-Exklusives oder lassen Sie die KI die besten Belohnungen vorschlagen.",
-    "rewardsLink": "Belohnungen ansehen"
+    "rewardsLink": "Belohnungen ansehen",
+    "automationsOnDesc": "{count} Automatisierungen sind aktiv. Royal sendet für Sie Rückgewinnungs-Nachrichten, Geburtstagsgeschenke und Serienboni. Schalten Sie jede davon auf der Seite Automatisierungen aus.",
+    "automationsReadyDesc": "Ihre Automatisierungen sind bereit: Rückgewinnung, Geburtstag, Serienboni, Stufen- und Meilenstein-Nachrichten. Sie sind aus, bis Sie sie einschalten.",
+    "automationsOnLink": "Ansehen, was aktiv ist",
+    "automationsReadyLink": "Einschalten"
   },
   "ctaBand": {
     "build1": "Erstellen Sie Ihr Programm kostenlos — sehen Sie es, bevor Sie sich registrieren",

@@ -175,6 +175,14 @@ function renderCurrentPlan() {
     planStatus.className = `plan-status ${status || ''}`.trim();
     planStatus.style.display = statusText ? 'inline-block' : 'none';
 
+    // The trial footnote only for an org that can still start one (one trial per org).
+    const billingNote = document.getElementById('billing-note');
+    if (billingNote) {
+        billingNote.textContent = planType === 'free' && upgradeTrialAvailable(org)
+            ? '14-day free trial, no card needed. Then billed monthly or annually. Cancel anytime.'
+            : 'Billed monthly or annually. Cancel anytime.';
+    }
+
     if (planType === 'free') {
         subtitle.textContent = upgradeTrialAvailable(org)
             ? 'Start with a 14-day free trial. No card needed. Cancel anytime.'
