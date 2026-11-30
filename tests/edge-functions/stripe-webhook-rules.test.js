@@ -152,6 +152,19 @@ describe('stripe-webhook/index.ts uses the rules', () => {
     expect(src).not.toMatch(/invoice\.subscription\b/)
     expect(s).toMatch(/\[failedColumn\]: 'past_due'/)
   })
+  it('verifies signatures asynchronously (Deno has no sync crypto: constructEvent throws for every event)', () => {
+    expect(src).toMatch(/const cryptoProvider = Stripe\.createSubtleCryptoProvider\(\)/)
+    expect(src).toMatch(/await stripe\.webhooks\.constructEventAsync\(body, signature, webhookSecret, undefined, cryptoProvider\)/)
+    expect(src).not.toMatch(/\.constructEvent\(/)
+  })
+  it('a failed signature answers 400, so Stripe shows it and retries', () => {
+    const start = src.indexOf("console.error('Signature verification failed:'")
+    expect(start).toBeGreaterThan(0)
+    const branch = src.slice(start, src.indexOf('const supabase = createClient', start))
+    expect(branch).toMatch(/error: 'Invalid signature'/)
+    expect(branch).toMatch(/status: 400/)
+    expect(branch).not.toMatch(/status: 200/)
+  })
   it('keeps verify_jwt = false pinned in config.toml (Stripe signs, it has no JWT)', () => {
     const cfg = fs.readFileSync(path.join(root, 'supabase/config.toml'), 'utf8')
     expect(cfg).toMatch(/\[functions\.stripe-webhook\]\s*\nenabled = true\s*\nverify_jwt = false/)

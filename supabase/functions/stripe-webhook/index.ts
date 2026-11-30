@@ -14,6 +14,9 @@ const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') as string, {
   apiVersion: '2023-10-16',
   httpClient: Stripe.createFetchHttpClient(),
 })
+// Stripe's Deno build verifies signatures only asynchronously, with SubtleCrypto. The sync constructEvent
+// throws "SubtleCryptoProvider cannot be used in a synchronous context" for every event, whatever the secret.
+const cryptoProvider = Stripe.createSubtleCryptoProvider()
 
 const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET')!
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!
@@ -40,13 +43,13 @@ Deno.serve(async (req) => {
     // Verify webhook signature
     let event
     try {
-      event = stripe.webhooks.constructEvent(body, signature, webhookSecret)
+      event = await stripe.webhooks.constructEventAsync(body, signature, webhookSecret, undefined, cryptoProvider)
     } catch (err) {
       console.error('Signature verification failed:', err.message)
-      // Return 200 to prevent retries - invalid signatures shouldn't retry
+      // 400, not 200: Stripe shows the delivery as failed and retries it, so a broken check can't hide.
       return new Response(
         JSON.stringify({ received: false, error: 'Invalid signature' }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
       )
     }
 
