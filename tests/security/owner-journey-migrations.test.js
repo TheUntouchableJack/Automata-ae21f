@@ -127,7 +127,8 @@ describe('dashboard: customer cap warning', () => {
   it('reads the cap join_app enforces (via org_member_usage since 20261122000008), and is wired into the page', () => {
     expect(DASH).toContain("supabase.rpc('org_member_usage', { p_org_id: currentOrganization.id })")
     expect(DASH).not.toContain("supabase.rpc('check_member_limit'")
-    expect(DASH).toMatch(/await loadDashboardSummary\(\);\s+\/\/[^\n]*\n\s+loadMemberCapWarning\(\);/)
+    // path to 10 Round C (2026-11-30): the owner's numbers load right after it, still not awaited
+    expect(DASH).toMatch(/await loadDashboardSummary\(\);\s+(\/\/[^\n]*\n\s+)+loadMemberCapWarning\(\)\.then\(loadUpgradeSignals\);/)
     const html = read('app/dashboard.html')
     for (const id of ['member-cap-warning', 'member-cap-warning-title', 'member-cap-warning-desc']) expect(html).toContain(`id="${id}"`)
     expect(html).toMatch(/id="member-cap-warning"[^>]*hidden/)

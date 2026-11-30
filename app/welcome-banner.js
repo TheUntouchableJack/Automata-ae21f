@@ -191,7 +191,7 @@ const WelcomeBanner = (function() {
         const descs = {
             ai: t('welcome.aiDesc', 'Answer a few questions so Royal AI can personalize your automations, rewards, and growth strategy.'),
             // Replaced by resolveAutomationsCard() with what is really on for this org.
-            automations: t('welcome.automationsDesc', 'Automations send win-backs, birthday treats and streak bonuses for you. Pick the ones you want on the Automations page.'),
+            automations: t('welcome.automationsDesc', 'Automations bring regulars back for you: a win-back email after 14 days away, and check-in pays streak and milestone bonuses. Pick what runs on the Automations page.'),
             app: t('welcome.appDesc', `${escapeBannerText(orgName)} Rewards is ready to customize. Add your branding, set point values, and configure rewards before sharing with customers.`, { name: escapeBannerText(orgName) }),
             rewards: t('welcome.rewardsDesc', 'Set up rewards your customers will love. Create point-based perks, tier exclusives, or let AI suggest the best rewards for your business.')
         };
@@ -386,9 +386,11 @@ const WelcomeBanner = (function() {
                 .eq('is_archived', false);
             if (error || !data || !data.length) return;
             const on = data.filter(a => a.is_enabled).length;
-            const desc = on > 0
-                ? t('welcome.automationsOnDesc', `${on} automations are on. Royal sends win-backs, birthday treats and streak bonuses for you. Switch any of them off on the Automations page.`, { count: on })
-                : t('welcome.automationsReadyDesc', 'Your automations are ready: win-back, birthday, streak bonuses, tier and milestone messages. They are off until you switch them on.');
+            const desc = on === 1
+                ? t('welcome.automationsOnDescOne', '1 automation is on: Royal emails regulars who have been away 14 days, and check-in pays streak and milestone bonuses. Switch it off on the Automations page.')
+                : on > 1
+                ? t('welcome.automationsOnDesc', `${on} automations are on: Royal emails regulars who have been away 14 days, and check-in pays streak and milestone bonuses. Switch any of them off on the Automations page.`, { count: on })
+                : t('welcome.automationsReadyDesc', 'Your Win-Back is ready: an email with 50 bonus points for regulars away 14 days. It is off until you switch it on. Check-in already pays streak and milestone bonuses.');
             const link = on > 0
                 ? t('welcome.automationsOnLink', "See what's on")
                 : t('welcome.automationsReadyLink', 'Turn them on');

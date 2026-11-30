@@ -43,6 +43,7 @@ beforeAll(() => {
       success: (org, opts) => renderSuccess(org, opts),
       showSuccess: (opts) => showSuccessState(opts),
       checkout: (plan, b) => handleCheckout(plan, b),
+      switchPlan: (plan, b) => handlePlanSwitch(plan, b),
       bind: () => setupEventListeners(),
       planName: upgradePlanName,
       cardState: upgradeCardState,
@@ -203,22 +204,50 @@ describe('the page for each kind of org', () => {
     window.__up.set(GROWTH, 'owner'); window.__up.render()
     expect($('billing-note').textContent).not.toMatch(/trial/)
   })
-  it('Growth subscriber: banner says Growth + Trial; Growth is current; others change plan in the portal', () => {
+  it('Growth trial: banner says Growth + Trial; Growth is current; Starter/Scale switch in the app, Free via the portal', () => {
     window.__up.set(GROWTH, 'owner'); window.__up.render()
     expect($('current-plan-name').textContent).toBe('Growth')
     expect($('current-plan-status').textContent).toBe('Trial')
     expect(card('growth').classList.contains('current')).toBe(true)
     expect(btn('growth').disabled).toBe(true)
     expect(card('free').classList.contains('current')).toBe(false)
-    for (const t of ['free', 'starter', 'scale']) {
-      expect(btn(t).classList.contains('portal-btn'), t).toBe(true)
-      expect(btn(t).classList.contains('checkout-btn'), t).toBe(false)
+    for (const t of ['starter', 'scale']) {
+      // path to 10 Round C: the portal can't switch a no-card trial, change-plan does
+      expect(btn(t).classList.contains('switch-btn'), t).toBe(true)
+      expect(btn(t).classList.contains('portal-btn'), t).toBe(false)
       expect(btn(t).textContent).toBe('Change Plan')
+    }
+    expect(btn('free').classList.contains('portal-btn')).toBe(true)
+    for (const t of ['free', 'starter', 'scale']) {
+      expect(btn(t).classList.contains('checkout-btn'), t).toBe(false)
     }
     expect(btn('scale').classList.contains('btn-primary')).toBe(true) // higher tier
     expect(btn('starter').classList.contains('btn-secondary')).toBe(true)
     expect($('manage-billing-link').style.display).toBe('inline-flex')
     expect(document.querySelectorAll('.upgrade-plan-card .checkout-btn')).toHaveLength(0)
+  })
+  it('Growth trial: "Change Plan" on Starter calls change-plan with the tier, then says so', async () => {
+    window.__up.set(GROWTH, 'owner'); window.__up.render()
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ ok: true, tier: 'starter', trial_end: 1800000000 }) }))
+    global.fetch = fetchMock
+    window.fetch = fetchMock
+    window.showToast = vi.fn()
+    const b = btn('starter')
+    window.__up.switchPlan('starter', b)
+    await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0))
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toMatch(/\/functions\/v1\/change-plan$/)
+    expect(JSON.parse(init.body)).toEqual({ organizationId: 'org-1', tier: 'starter' })
+    expect(init.headers.Authorization).toBe('Bearer tok')
+    expect(window.showToast.mock.calls[0][0]).toMatch(/^You're on Starter now\. Your trial still ends /)
+    expect(b.disabled).toBe(true)
+  })
+  it('an active (not trialing) subscriber changes plans in the portal', () => {
+    window.__up.set({ ...GROWTH, subscription_status: 'active' }, 'owner'); window.__up.render()
+    for (const t of ['starter', 'scale']) {
+      expect(btn(t).classList.contains('portal-btn'), t).toBe(true)
+      expect(btn(t).classList.contains('switch-btn'), t).toBe(false)
+    }
   })
   it('legacy Pro subscriber: named Pro, nothing marked current, everything via the portal', () => {
     window.__up.set(LEGACY_PRO, 'owner'); window.__up.render()
@@ -397,7 +426,7 @@ describe('the page stays English-only and current', () => {
     expect(JS).toMatch(/UPGRADE_TIER_ORDER = \{ free: 0, starter: 1, growth: 2, scale: 3, pro: 2, max: 3 \}/)
   })
   it('returning browsers get the new files', () => {
-    expect(HTML).toContain('upgrade.js?v=3"')
+    expect(HTML).toContain('upgrade.js?v=4"')
     expect(HTML).toContain('upgrade.css?v=2"')
     expect(HTML).toContain('plan-limits.js?v=5"')
   })

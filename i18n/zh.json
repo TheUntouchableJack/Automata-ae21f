@@ -537,7 +537,19 @@
     "capNearDesc": "达到 {limit} 后，新顾客将无法加入。升级以继续增长。",
     "capFullTitle": "您的会员计划已满：{current} / {limit} 位顾客",
     "capFullDesc": "升级之前，新顾客无法加入。",
-    "capUpgrade": "升级"
+    "capUpgrade": "升级",
+    "signalTitleOne": "有1位老顾客已3周未到店",
+    "signalTitleMany": "有{count}位老顾客已3周未到店",
+    "signalDescOff": "Royal的召回已准备就绪：给离开14天的老顾客发送一封附带50奖励积分的邮件。免费版每月最多发送50封。",
+    "signalDescBlocked": "有{blocked}封召回邮件未能发出：免费版每月发送{limit}封邮件。Starter每月发送1,000封。",
+    "signalDescShort": "免费版本月还剩{left}封邮件。Starter每月发送1,000封。",
+    "signalCtaOn": "开启召回",
+    "signalCtaStarter": "查看Starter",
+    "weekTitle": "Royal本周的工作",
+    "weekSent": "已发送消息",
+    "weekPoints": "已发放奖励积分",
+    "weekBack": "位顾客回访",
+    "weekQuiet": "目前一切平静。召回每天早上检查离开14天的老顾客。"
   },
   "aiFeed": {
     "title": "AI智能推送",
@@ -2019,7 +2031,7 @@
     "completed": "已完成",
     "lockedHint": "请先完成第 1 步",
     "automationsTitle": "您的自动化",
-    "automationsDesc": "自动化会替您发送召回消息、生日礼遇和连续到访奖励。在“自动化”页面选择您需要的。",
+    "automationsDesc": "自动化帮您召回老顾客：离开14天后发送召回邮件，签到时自动发放连续到访和里程碑奖励。在“自动化”页面选择要运行的项目。",
     "automationsLink": "查看自动化",
     "appTitle": "您的新应用",
     "appDesc": "{name} Rewards 已准备好进行自定义。添加您的品牌，设置积分值，并在与客户分享之前配置奖励。",
@@ -2036,10 +2048,11 @@
     "rewardsTitle": "奖励计划",
     "rewardsDesc": "设置客户喜爱的奖励。创建积分福利、等级专属优惠，或让AI为您推荐最佳奖励方案。",
     "rewardsLink": "浏览奖励",
-    "automationsOnDesc": "已开启{count}项自动化。Royal会替您发送召回消息、生日礼遇和连续到访奖励。可在“自动化”页面关闭任意一项。",
-    "automationsReadyDesc": "您的自动化已准备就绪：召回、生日、连续到访奖励、等级与里程碑消息。在您开启之前它们保持关闭。",
+    "automationsOnDesc": "已开启{count}项自动化：Royal会给离开14天的老顾客发邮件，签到时自动发放连续到访和里程碑奖励。可在“自动化”页面关闭任意一项。",
+    "automationsReadyDesc": "您的召回已准备就绪：给离开14天的老顾客发送一封附带50奖励积分的邮件。在您开启之前保持关闭。签到时已自动发放连续到访和里程碑奖励。",
     "automationsOnLink": "查看已开启的项目",
-    "automationsReadyLink": "开启它们"
+    "automationsReadyLink": "开启它们",
+    "automationsOnDescOne": "已开启1项自动化：Royal会给离开14天的老顾客发邮件，签到时自动发放连续到访和里程碑奖励。可在“自动化”页面关闭。"
   },
   "ctaBand": {
     "build1": "免费创建您的方案——注册前先看看",
@@ -2623,6 +2636,8 @@
     "stay": "继续使用免费版",
     "tryLink": "免费试用 {plan} 14 天 →",
     "errorSession": "您的会话已过期。请刷新页面后重试。",
-    "errorGeneric": "无法打开结账页面。请重试。"
+    "errorGeneric": "无法打开结账页面。请重试。",
+    "eyebrowDraft": "您的应用即将就绪",
+    "draftNote": "现在开始或先发布：14天从您开始试用时计算。"
   }
 }

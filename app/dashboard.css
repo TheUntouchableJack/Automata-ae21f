@@ -2221,3 +2221,95 @@
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
 }
+
+/* ===== The owner's numbers at the upgrade point (path to 10, Round C) ===== */
+.upgrade-signal {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    border-radius: var(--radius-md);
+    border: 1px solid #c4b5fd;
+    background: #f5f3ff;
+}
+
+.upgrade-signal[hidden],
+.royal-week[hidden],
+.royal-week-note[hidden],
+#member-cap-warning-extra[hidden] {
+    display: none;
+}
+
+.upgrade-signal-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 14px;
+    color: var(--color-text);
+}
+
+.upgrade-signal-text span {
+    color: var(--color-text-secondary);
+    font-size: 13px;
+}
+
+.upgrade-signal .btn {
+    flex-shrink: 0;
+}
+
+.royal-week {
+    padding: 16px 18px;
+    margin-bottom: 20px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border, #e5e7eb);
+    background: var(--color-bg-secondary, #fff);
+}
+
+.royal-week-title {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 600;
+    text-transform: none;
+}
+
+.royal-week-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.royal-week-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.royal-week-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.royal-week-label {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+}
+
+.royal-week-note {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+}
+
+@media (max-width: 600px) {
+    .upgrade-signal {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .royal-week-stats {
+        grid-template-columns: 1fr;
+    }
+}
+

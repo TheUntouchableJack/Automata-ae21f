@@ -184,3 +184,83 @@ export function safeReturnUrl(url: unknown, allowedOrigins: string[], fallback: 
     return fallback
   }
 }
+
+// ── Plan smooth-pondering-quill, Round C (2026-11-30): switch plans during a trial ──────────────
+//
+// Stripe's portal offers no plan switch on a trial with no card on file (found live 2026-11-30), so a
+// trialing owner who picked the wrong plan was stuck. change-plan swaps the subscription's plan price
+// in place: same billing period, trial end kept, no proration. Outside a trial the portal handles it.
+
+export type PlanChangeDecision = { ok: boolean; status: number; code: string }
+
+const TIERS = ['starter', 'growth', 'scale']
+
+/** Before Stripe: who may switch, to what. */
+export function decidePlanChange(input: {
+  tier: unknown
+  org: CheckoutOrg
+  membership: CheckoutMembership
+}): PlanChangeDecision {
+  const { tier, org, membership } = input
+  if (typeof tier !== 'string' || !TIERS.includes(tier)) return { ok: false, status: 400, code: 'invalid_plan' }
+  if (!membership || !['owner', 'admin'].includes(String(membership.role || ''))) {
+    return { ok: false, status: 403, code: 'not_owner_or_admin' }
+  }
+  if (membership.is_impersonating) return { ok: false, status: 403, code: 'impersonating' }
+  if ((org.plan_type ?? 'free') !== 'subscription' || !org.stripe_subscription_id) {
+    return { ok: false, status: 409, code: 'no_subscription' }
+  }
+  if (org.subscription_status !== 'trialing') return { ok: false, status: 409, code: 'not_trialing' }
+  return { ok: true, status: 200, code: 'ok' }
+}
+
+export type StripeSubscriptionForChange = {
+  id: string
+  status?: string | null
+  trial_end?: number | null
+  items?: { data?: Array<{ id: string; price?: { id?: string | null } | null }> | null } | null
+}
+
+export type PlanChangeTarget =
+  | { ok: true; itemId: string; fromPrice: string; toPrice: string; toKey: string; trialEnd: number }
+  | { ok: false; status: number; code: string }
+
+/**
+ * From Stripe's subscription: the plan item to swap and the new price, keeping the billing period.
+ * `catalog` maps price key → { price, tier, billing, isAddOn } (stripe-prices CATALOG);
+ * `priceToTier` maps any known price id → { tier, billing, isAddOn } (PRICE_TO_TIER).
+ */
+export function planChangeTarget(
+  sub: StripeSubscriptionForChange,
+  tier: string,
+  catalog: Record<string, { price: string; tier?: string; billing?: string; isAddOn?: boolean }>,
+  priceToTier: Record<string, { tier: string; billing: string; isAddOn?: boolean }>,
+  nowSeconds: number,
+): PlanChangeTarget {
+  if (sub?.status !== 'trialing') return { ok: false, status: 409, code: 'not_trialing' }
+  if (!sub.trial_end || sub.trial_end <= nowSeconds) return { ok: false, status: 409, code: 'not_trialing' }
+  const items = sub.items?.data || []
+  const planItem = items.find((it) => {
+    const info = priceToTier[String(it?.price?.id || '')]
+    return !!info && !info.isAddOn
+  })
+  if (!planItem) return { ok: false, status: 409, code: 'no_plan_item' }
+  const fromPrice = String(planItem.price?.id)
+  const from = priceToTier[fromPrice]
+  if (from.tier === tier) return { ok: false, status: 409, code: 'same_plan' }
+  const billing = from.billing === 'annual' ? 'annual' : 'monthly'
+  const toKey = `${tier}_${billing}`
+  const entry = catalog[toKey]
+  if (!entry || entry.isAddOn || entry.tier !== tier) return { ok: false, status: 400, code: 'invalid_plan' }
+  return { ok: true, itemId: planItem.id, fromPrice, toPrice: entry.price, toKey, trialEnd: sub.trial_end }
+}
+
+export const PLAN_CHANGE_MESSAGES: Record<string, string> = {
+  invalid_plan: 'Pick Starter, Growth or Scale.',
+  not_owner_or_admin: 'Only owners and admins can change the plan.',
+  impersonating: 'Plan changes are turned off while you are viewing this organization as an admin.',
+  no_subscription: 'This organization has no subscription to change.',
+  not_trialing: 'Your trial has ended: change plans in Manage Billing.',
+  no_plan_item: 'We could not find the plan on this subscription. Use Manage Billing.',
+  same_plan: 'You are already on this plan.',
+}

@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css">
-    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="dashboard.css?v=2">
     <link rel="stylesheet" href="plan-offer.css?v=2">
     <link rel="stylesheet" href="sidebar.css?v=5">
     <link rel="stylesheet" href="../i18n/i18n.css">
@@ -76,9 +76,37 @@
                         <div class="member-cap-warning-text">
                             <strong id="member-cap-warning-title"></strong>
                             <span id="member-cap-warning-desc"></span>
+                            <span id="member-cap-warning-extra" hidden></span>
                         </div>
                         <a href="/app/upgrade.html" class="btn btn-sm btn-primary" data-i18n="dashboard.capUpgrade">Upgrade</a>
                     </div>
+                    <!-- The owner's own numbers at the upgrade point (get_upgrade_signals) -->
+                    <div class="upgrade-signal" id="upgrade-signal" role="status" hidden>
+                        <div class="upgrade-signal-text">
+                            <strong id="upgrade-signal-title"></strong>
+                            <span id="upgrade-signal-desc"></span>
+                        </div>
+                        <a href="/app/upgrade.html" class="btn btn-sm btn-primary" id="upgrade-signal-cta"></a>
+                    </div>
+                    <!-- What Royal did this week (royal_week_summary) -->
+                    <section class="royal-week" id="royal-week" aria-labelledby="royal-week-title" hidden>
+                        <h3 class="royal-week-title" id="royal-week-title" data-i18n="dashboard.weekTitle">What Royal did this week</h3>
+                        <div class="royal-week-stats">
+                            <div class="royal-week-stat">
+                                <span class="royal-week-value" id="royal-week-sent">0</span>
+                                <span class="royal-week-label" data-i18n="dashboard.weekSent">messages sent</span>
+                            </div>
+                            <div class="royal-week-stat">
+                                <span class="royal-week-value" id="royal-week-points">0</span>
+                                <span class="royal-week-label" data-i18n="dashboard.weekPoints">bonus points given</span>
+                            </div>
+                            <div class="royal-week-stat">
+                                <span class="royal-week-value" id="royal-week-back">0</span>
+                                <span class="royal-week-label" data-i18n="dashboard.weekBack">customers came back</span>
+                            </div>
+                        </div>
+                        <p class="royal-week-note" id="royal-week-note" hidden></p>
+                    </section>
                     <!-- Primary Metrics Cards -->
                     <div class="metrics-grid" id="metrics-grid">
                         <div class="metric-card">
@@ -488,7 +516,7 @@
     <script src="celebrate.js?v=2"></script>
     <script src="danger-modal.js?v=1"></script>
     <script src="plan-limits.js?v=5"></script>
-    <script src="plan-offer.js?v=1"></script>
+    <script src="plan-offer.js?v=2"></script>
     <script src="onboarding-storage.js?v=3"></script>
     <script src="onboarding-transition.js?v=3"></script>
     <script src="onboarding-processor.js"></script>
@@ -500,7 +528,7 @@
     <script src="shared/ai-templates.js?v=1"></script>
     <script src="ai-feed.js?v=6"></script>
     <script src="qr-sign.js?v=1"></script>
-    <script src="dashboard.js?v=30"></script>
+    <script src="dashboard.js?v=31"></script>
     <script src="/js/ai-status.js?v=1"></script>
     <script>window.AiStatus && window.AiStatus.showBannerIfOff();</script>
 </body>

@@ -537,7 +537,19 @@
     "capNearDesc": "Ab {limit} können keine neuen Kunden mehr beitreten. Upgraden Sie, um weiter zu wachsen.",
     "capFullTitle": "Ihr Programm ist voll: {current} von {limit} Kunden",
     "capFullDesc": "Neue Kunden können erst nach einem Upgrade beitreten.",
-    "capUpgrade": "Upgrade"
+    "capUpgrade": "Upgrade",
+    "signalTitleOne": "1 Stammkunde war seit 3 Wochen nicht mehr da",
+    "signalTitleMany": "{count} Stammkunden waren seit 3 Wochen nicht mehr da",
+    "signalDescOff": "Royals Rückgewinnung ist bereit: eine E-Mail mit 50 Bonuspunkten für Stammkunden, die 14 Tage nicht da waren. Kostenlos sendet bis zu 50 pro Monat.",
+    "signalDescBlocked": "{blocked} Rückgewinnungs-E-Mails konnten nicht raus: Kostenlos sendet {limit} E-Mails pro Monat. Starter sendet 1.000.",
+    "signalDescShort": "Kostenlos hat diesen Monat noch {left} E-Mails. Starter sendet 1.000.",
+    "signalCtaOn": "Rückgewinnung einschalten",
+    "signalCtaStarter": "Starter ansehen",
+    "weekTitle": "Was Royal diese Woche getan hat",
+    "weekSent": "Nachrichten gesendet",
+    "weekPoints": "Bonuspunkte vergeben",
+    "weekBack": "Kunden kamen zurück",
+    "weekQuiet": "Bisher ruhig. Die Rückgewinnung prüft jeden Morgen, wer 14 Tage nicht da war."
   },
   "aiFeed": {
     "title": "KI-Intelligenz-Feed",
@@ -2019,7 +2031,7 @@
     "completed": "Abgeschlossen",
     "lockedHint": "Zuerst Schritt 1 abschließen",
     "automationsTitle": "Ihre Automatisierungen",
-    "automationsDesc": "Automatisierungen senden für Sie Rückgewinnungs-Nachrichten, Geburtstagsgeschenke und Serienboni. Wählen Sie die gewünschten auf der Seite Automatisierungen.",
+    "automationsDesc": "Automatisierungen holen Ihre Stammkunden zurück: eine Rückgewinnungs-E-Mail nach 14 Tagen Abwesenheit, und der Check-in zahlt Serien- und Meilensteinboni. Wählen Sie auf der Seite Automatisierungen, was läuft.",
     "automationsLink": "Automatisierungen prüfen",
     "appTitle": "Ihre neue Anwendung",
     "appDesc": "{name} Rewards ist bereit zur Anpassung. Fügen Sie Ihr Branding hinzu, legen Sie Punktwerte fest und konfigurieren Sie Prämien, bevor Sie es mit Kunden teilen.",
@@ -2036,10 +2048,11 @@
     "rewardsTitle": "Belohnungsprogramm",
     "rewardsDesc": "Richten Sie Belohnungen ein, die Ihre Kunden lieben werden. Erstellen Sie punktebasierte Vorteile, Stufen-Exklusives oder lassen Sie die KI die besten Belohnungen vorschlagen.",
     "rewardsLink": "Belohnungen ansehen",
-    "automationsOnDesc": "{count} Automatisierungen sind aktiv. Royal sendet für Sie Rückgewinnungs-Nachrichten, Geburtstagsgeschenke und Serienboni. Schalten Sie jede davon auf der Seite Automatisierungen aus.",
-    "automationsReadyDesc": "Ihre Automatisierungen sind bereit: Rückgewinnung, Geburtstag, Serienboni, Stufen- und Meilenstein-Nachrichten. Sie sind aus, bis Sie sie einschalten.",
+    "automationsOnDesc": "{count} Automatisierungen sind aktiv: Royal schreibt Stammkunden, die 14 Tage nicht da waren, und der Check-in zahlt Serien- und Meilensteinboni. Schalten Sie jede auf der Seite Automatisierungen aus.",
+    "automationsReadyDesc": "Ihre Rückgewinnung ist bereit: eine E-Mail mit 50 Bonuspunkten für Stammkunden, die 14 Tage nicht da waren. Sie ist aus, bis Sie sie einschalten. Der Check-in zahlt bereits Serien- und Meilensteinboni.",
     "automationsOnLink": "Ansehen, was aktiv ist",
-    "automationsReadyLink": "Einschalten"
+    "automationsReadyLink": "Einschalten",
+    "automationsOnDescOne": "1 Automatisierung ist aktiv: Royal schreibt Stammkunden, die 14 Tage nicht da waren, und der Check-in zahlt Serien- und Meilensteinboni. Schalten Sie sie auf der Seite Automatisierungen aus."
   },
   "ctaBand": {
     "build1": "Erstellen Sie Ihr Programm kostenlos — sehen Sie es, bevor Sie sich registrieren",
@@ -2623,6 +2636,8 @@
     "stay": "Bei Kostenlos bleiben",
     "tryLink": "{plan} 14 Tage kostenlos testen →",
     "errorSession": "Ihre Sitzung ist abgelaufen. Laden Sie die Seite neu und versuchen Sie es erneut.",
-    "errorGeneric": "Die Zahlung konnte nicht geöffnet werden. Bitte versuchen Sie es erneut."
+    "errorGeneric": "Die Zahlung konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.",
+    "eyebrowDraft": "Ihre App ist fast fertig",
+    "draftNote": "Jetzt starten oder zuerst veröffentlichen: Die 14 Tage beginnen mit dem Start des Tests."
   }
 }

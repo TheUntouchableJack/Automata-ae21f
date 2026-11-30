@@ -176,6 +176,16 @@ export function formatDigestEmail(
   let body = `Hi ${firstName},\n\n`
   body += `Here's your weekly automation performance summary for ${digest.week_start} to ${digest.week_end}.\n\n`
 
+  // The dashboard's "What Royal did this week" (royal_week_summary), first: what the owner cares about.
+  const week = digest.week as Record<string, unknown> | undefined
+  if (week && typeof week === 'object') {
+    const n = (v: unknown) => Number(v) || 0
+    body += `=== WHAT ROYAL DID THIS WEEK ===\n`
+    body += `Messages sent: ${n(week.messages_sent)}\n`
+    body += `Bonus points given: ${n(week.bonus_points)}\n`
+    body += `Customers who came back: ${n(week.came_back)}\n\n`
+  }
+
   body += `=== OVERVIEW ===\n`
   body += `Total Automations: ${digest.total_automations}\n`
   body += `Active: ${digest.active_automations} | Paused: ${digest.paused_automations}\n`

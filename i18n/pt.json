@@ -537,7 +537,19 @@
     "capNearDesc": "Ao chegar a {limit}, novos clientes não poderão participar. Faça upgrade para continuar crescendo.",
     "capFullTitle": "Seu programa está cheio: {current} de {limit} clientes",
     "capFullDesc": "Novos clientes não poderão participar até você fazer upgrade.",
-    "capUpgrade": "Fazer upgrade"
+    "capUpgrade": "Fazer upgrade",
+    "signalTitleOne": "1 cliente habitual não volta há 3 semanas",
+    "signalTitleMany": "{count} clientes habituais não voltam há 3 semanas",
+    "signalDescOff": "A reconquista do Royal está pronta: um e-mail com 50 pontos de bônus para clientes habituais ausentes há 14 dias. O plano Grátis envia até 50 por mês.",
+    "signalDescBlocked": "{blocked} e-mails de reconquista não puderam sair: o plano Grátis envia {limit} e-mails por mês. O Starter envia 1.000.",
+    "signalDescShort": "O plano Grátis tem {left} e-mails restantes neste mês. O Starter envia 1.000.",
+    "signalCtaOn": "Ativar reconquista",
+    "signalCtaStarter": "Ver Starter",
+    "weekTitle": "O que o Royal fez esta semana",
+    "weekSent": "mensagens enviadas",
+    "weekPoints": "pontos de bônus concedidos",
+    "weekBack": "clientes voltaram",
+    "weekQuiet": "Tudo calmo por enquanto. A reconquista verifica toda manhã os clientes habituais ausentes há 14 dias."
   },
   "aiFeed": {
     "title": "Feed de Inteligência IA",
@@ -2019,7 +2031,7 @@
     "completed": "Concluído",
     "lockedHint": "Conclua o passo 1 primeiro",
     "automationsTitle": "Suas automações",
-    "automationsDesc": "As automações enviam por você mensagens de reconquista, presentes de aniversário e bônus de sequência. Escolha as que quiser na página Automações.",
+    "automationsDesc": "As automações trazem seus clientes habituais de volta: um e-mail de reconquista após 14 dias de ausência, e o check-in paga bônus de sequência e de marcos. Escolha o que roda na página Automações.",
     "automationsLink": "Revisar automações",
     "appTitle": "Seu novo aplicativo",
     "appDesc": "{name} Rewards está pronto para personalizar. Adicione sua marca, defina valores de pontos e configure recompensas antes de compartilhar com clientes.",
@@ -2036,10 +2048,11 @@
     "rewardsTitle": "Programa de recompensas",
     "rewardsDesc": "Configure recompensas que seus clientes vão adorar. Crie benefícios por pontos, exclusivos por nível, ou deixe a IA sugerir as melhores recompensas.",
     "rewardsLink": "Ver recompensas",
-    "automationsOnDesc": "{count} automações estão ativas. O Royal envia por você mensagens de reconquista, presentes de aniversário e bônus de sequência. Desative qualquer uma na página Automações.",
-    "automationsReadyDesc": "Suas automações estão prontas: reconquista, aniversário, bônus de sequência, mensagens de nível e de marcos. Ficam desativadas até você ativá-las.",
+    "automationsOnDesc": "{count} automações estão ativas: o Royal escreve para os clientes habituais ausentes há 14 dias, e o check-in paga bônus de sequência e de marcos. Desative qualquer uma na página Automações.",
+    "automationsReadyDesc": "Sua reconquista está pronta: um e-mail com 50 pontos de bônus para clientes habituais ausentes há 14 dias. Fica desativada até você ativá-la. O check-in já paga bônus de sequência e de marcos.",
     "automationsOnLink": "Ver o que está ativo",
-    "automationsReadyLink": "Ativá-las"
+    "automationsReadyLink": "Ativá-las",
+    "automationsOnDescOne": "1 automação está ativa: o Royal escreve para os clientes habituais ausentes há 14 dias, e o check-in paga bônus de sequência e de marcos. Desative-a na página Automações."
   },
   "ctaBand": {
     "build1": "Crie o seu programa grátis — veja-o antes de se registar",
@@ -2623,6 +2636,8 @@
     "stay": "Continuar no Grátis",
     "tryLink": "Experimente {plan} grátis por 14 dias →",
     "errorSession": "Sua sessão expirou. Atualize a página e tente novamente.",
-    "errorGeneric": "Não conseguimos abrir o pagamento. Tente novamente."
+    "errorGeneric": "Não conseguimos abrir o pagamento. Tente novamente.",
+    "eyebrowDraft": "Seu app está quase pronto",
+    "draftNote": "Comece agora ou publique primeiro: os 14 dias começam quando você inicia o teste."
   }
 }

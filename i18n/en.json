@@ -860,7 +860,19 @@
     "capNearDesc": "At {limit}, new customers can't join. Upgrade to keep growing.",
     "capFullTitle": "Your program is full: {current} of {limit} customers",
     "capFullDesc": "New customers can't join until you upgrade.",
-    "capUpgrade": "Upgrade"
+    "capUpgrade": "Upgrade",
+    "signalTitleOne": "1 regular hasn't been back in 3 weeks",
+    "signalTitleMany": "{count} regulars haven't been back in 3 weeks",
+    "signalDescOff": "Royal's Win-Back is ready: an email with 50 bonus points for regulars away 14 days. Free sends up to 50 a month.",
+    "signalDescBlocked": "{blocked} win-backs couldn't go out: Free sends {limit} emails a month. Starter sends 1,000.",
+    "signalDescShort": "Free has {left} emails left this month. Starter sends 1,000.",
+    "signalCtaOn": "Turn on Win-Back",
+    "signalCtaStarter": "See Starter",
+    "weekTitle": "What Royal did this week",
+    "weekSent": "messages sent",
+    "weekPoints": "bonus points given",
+    "weekBack": "customers came back",
+    "weekQuiet": "Quiet so far. Win-Back checks every morning for regulars away 14 days."
   },
   "aiFeed": {
     "title": "AI Intelligence Feed",
@@ -2019,7 +2031,7 @@
     "completed": "Completed",
     "lockedHint": "Complete step 1 first",
     "automationsTitle": "Your Automations",
-    "automationsDesc": "Automations send win-backs, birthday treats and streak bonuses for you. Pick the ones you want on the Automations page.",
+    "automationsDesc": "Automations bring regulars back for you: a win-back email after 14 days away, and check-in pays streak and milestone bonuses. Pick what runs on the Automations page.",
     "automationsLink": "Review Automations",
     "appTitle": "Your New Application",
     "appDesc": "{name} Rewards is ready to customize. Add your branding, set point values, and configure rewards before sharing with customers.",
@@ -2036,10 +2048,11 @@
     "rewardsTitle": "Rewards Program",
     "rewardsDesc": "Set up rewards your customers will love. Create point-based perks, tier exclusives, or let AI suggest the best rewards for your business.",
     "rewardsLink": "Browse Rewards",
-    "automationsOnDesc": "{count} automations are on. Royal sends win-backs, birthday treats and streak bonuses for you. Switch any of them off on the Automations page.",
-    "automationsReadyDesc": "Your automations are ready: win-back, birthday, streak bonuses, tier and milestone messages. They are off until you switch them on.",
+    "automationsOnDesc": "{count} automations are on: Royal emails regulars who have been away 14 days, and check-in pays streak and milestone bonuses. Switch any of them off on the Automations page.",
+    "automationsReadyDesc": "Your Win-Back is ready: an email with 50 bonus points for regulars away 14 days. It is off until you switch it on. Check-in already pays streak and milestone bonuses.",
     "automationsOnLink": "See what's on",
-    "automationsReadyLink": "Turn them on"
+    "automationsReadyLink": "Turn them on",
+    "automationsOnDescOne": "1 automation is on: Royal emails regulars who have been away 14 days, and check-in pays streak and milestone bonuses. Switch it off on the Automations page."
   },
   "ctaBand": {
     "build1": "Build your program free — see it before you sign up",
@@ -2623,6 +2636,8 @@
     "stay": "Stay on Free",
     "tryLink": "Try {plan} free for 14 days →",
     "errorSession": "Your session expired. Refresh the page and try again.",
-    "errorGeneric": "We couldn't open checkout. Please try again."
+    "errorGeneric": "We couldn't open checkout. Please try again.",
+    "eyebrowDraft": "Your app is almost ready",
+    "draftNote": "Start now or publish first: the 14 days begin when you start the trial."
   }
 }

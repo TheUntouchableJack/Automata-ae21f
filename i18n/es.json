@@ -537,7 +537,19 @@
     "capNearDesc": "Al llegar a {limit}, no podrán unirse nuevos clientes. Mejora tu plan para seguir creciendo.",
     "capFullTitle": "Tu programa está lleno: {current} de {limit} clientes",
     "capFullDesc": "Los nuevos clientes no podrán unirse hasta que mejores tu plan.",
-    "capUpgrade": "Mejorar plan"
+    "capUpgrade": "Mejorar plan",
+    "signalTitleOne": "1 cliente habitual no ha vuelto en 3 semanas",
+    "signalTitleMany": "{count} clientes habituales no han vuelto en 3 semanas",
+    "signalDescOff": "La reactivación de Royal está lista: un correo con 50 puntos de bono para clientes habituales ausentes 14 días. El plan Gratis envía hasta 50 al mes.",
+    "signalDescBlocked": "{blocked} correos de reactivación no se pudieron enviar: el plan Gratis envía {limit} correos al mes. Starter envía 1.000.",
+    "signalDescShort": "Al plan Gratis le quedan {left} correos este mes. Starter envía 1.000.",
+    "signalCtaOn": "Activar reactivación",
+    "signalCtaStarter": "Ver Starter",
+    "weekTitle": "Lo que Royal hizo esta semana",
+    "weekSent": "mensajes enviados",
+    "weekPoints": "puntos de bono otorgados",
+    "weekBack": "clientes regresaron",
+    "weekQuiet": "Todo tranquilo por ahora. La reactivación revisa cada mañana a los clientes habituales ausentes 14 días."
   },
   "aiFeed": {
     "title": "Feed de Inteligencia IA",
@@ -2019,7 +2031,7 @@
     "completed": "Completado",
     "lockedHint": "Completa el paso 1 primero",
     "automationsTitle": "Tus automatizaciones",
-    "automationsDesc": "Las automatizaciones envían mensajes de reactivación, regalos de cumpleaños y bonos por racha por ti. Elige las que quieras en la página de Automatizaciones.",
+    "automationsDesc": "Las automatizaciones traen de vuelta a tus clientes habituales: un correo de reactivación tras 14 días de ausencia, y el check-in paga bonos por racha y por hitos. Elige qué se ejecuta en la página de Automatizaciones.",
     "automationsLink": "Revisar automatizaciones",
     "appTitle": "Tu nueva aplicación",
     "appDesc": "{name} Rewards está lista para personalizar. Agrega tu marca, configura valores de puntos y establece recompensas antes de compartir con clientes.",
@@ -2036,10 +2048,11 @@
     "rewardsTitle": "Programa de recompensas",
     "rewardsDesc": "Configura recompensas que encantarán a tus clientes. Crea beneficios por puntos, exclusivos por nivel, o deja que la IA sugiera las mejores recompensas.",
     "rewardsLink": "Ver recompensas",
-    "automationsOnDesc": "{count} automatizaciones están activas. Royal envía por ti mensajes de reactivación, regalos de cumpleaños y bonos por racha. Desactiva cualquiera en la página de Automatizaciones.",
-    "automationsReadyDesc": "Tus automatizaciones están listas: reactivación, cumpleaños, bonos por racha, mensajes de nivel y de hitos. Están desactivadas hasta que las actives.",
+    "automationsOnDesc": "{count} automatizaciones están activas: Royal escribe a los clientes habituales que llevan 14 días sin venir, y el check-in paga bonos por racha y por hitos. Desactiva cualquiera en la página de Automatizaciones.",
+    "automationsReadyDesc": "Tu reactivación está lista: un correo con 50 puntos de bono para clientes habituales ausentes 14 días. Está desactivada hasta que la actives. El check-in ya paga bonos por racha y por hitos.",
     "automationsOnLink": "Ver qué está activo",
-    "automationsReadyLink": "Activarlas"
+    "automationsReadyLink": "Activarlas",
+    "automationsOnDescOne": "1 automatización está activa: Royal escribe a los clientes habituales que llevan 14 días sin venir, y el check-in paga bonos por racha y por hitos. Desactívala en la página de Automatizaciones."
   },
   "ctaBand": {
     "build1": "Crea tu programa gratis: míralo antes de registrarte",
@@ -2623,6 +2636,8 @@
     "stay": "Seguir en Gratis",
     "tryLink": "Prueba {plan} gratis 14 días →",
     "errorSession": "Tu sesión caducó. Recarga la página e inténtalo de nuevo.",
-    "errorGeneric": "No pudimos abrir el pago. Inténtalo de nuevo."
+    "errorGeneric": "No pudimos abrir el pago. Inténtalo de nuevo.",
+    "eyebrowDraft": "Tu app está casi lista",
+    "draftNote": "Empieza ahora o publica primero: los 14 días comienzan cuando inicias la prueba."
   }
 }

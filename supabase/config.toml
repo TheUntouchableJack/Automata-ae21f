@@ -405,6 +405,10 @@ entrypoint = "./functions/stripe-webhook/index.ts"
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/stripe-webhook/*.html" ]
 
+[functions.change-plan]
+# Plan switch during a trial (2026-11-30): a signed-in owner/admin; the gateway checks the JWT.
+verify_jwt = true
+
 [functions.create-portal-session]
 enabled = true
 verify_jwt = true

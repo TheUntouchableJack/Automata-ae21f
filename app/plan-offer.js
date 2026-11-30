@@ -45,7 +45,8 @@
         if (ctx.role !== 'owner' && ctx.role !== 'admin') return 'role';
         if (ctx.isSuperAdmin) return 'super_admin';
         if (ctx.viewingAs) return 'viewing_as';
-        if (!ctx.hasPublishedApp) return 'no_published_app';
+        // A draft app no longer hides the offer (path to 10, 2026-11-30): the hero path starts as a
+        // draft, so the plan they picked was never offered. A draft gets its own line instead.
         if (ctx.dismissed) return 'dismissed';
         var created = Date.parse(ctx.accountCreatedAt || '');
         var now = typeof ctx.now === 'number' ? ctx.now : Date.now();
@@ -149,21 +150,16 @@
         };
         if (!org || !org.id) return { eligible: false, tier: ctx.intent, reason: 'no_org' };
         try {
-            if (ctx.hasPublishedApp === undefined) {
-                // Only worth a query when nothing cheaper already rules the offer out.
-                ctx.hasPublishedApp = true;
-                var early = reason(ctx);
-                if (early !== 'billing_unknown') return { eligible: false, tier: ctx.intent, reason: early };
-                ctx.hasPublishedApp = await loadHasPublishedApp(org.id);
-            }
+            // The queries only for someone nothing cheaper already rules out.
             var before = reason(ctx);
             if (before !== 'billing_unknown') return { eligible: false, tier: ctx.intent, reason: before };
+            if (ctx.hasPublishedApp === undefined) ctx.hasPublishedApp = await loadHasPublishedApp(org.id);
             ctx.billing = await loadBilling(org.id);
         } catch (e) {
             return { eligible: false, tier: ctx.intent, reason: 'error' };
         }
         var why = reason(ctx);
-        return { eligible: why === null, tier: ctx.intent, reason: why };
+        return { eligible: why === null, tier: ctx.intent, reason: why, draft: ctx.hasPublishedApp === false };
     }
 
     // ----- the card -----
@@ -184,12 +180,18 @@
         container.setAttribute('aria-labelledby', 'plan-offer-title');
 
         var body = el('div', 'plan-offer-body');
-        body.appendChild(el('p', 'plan-offer-eyebrow', t('planOffer.eyebrow', 'Your app is live')));
+        body.appendChild(el('p', 'plan-offer-eyebrow', state.draft
+            ? t('planOffer.eyebrowDraft', 'Your app is almost ready')
+            : t('planOffer.eyebrow', 'Your app is live')));
         var title = el('h3', 'plan-offer-title', t('planOffer.title', 'You picked {plan}.', { plan: info.name }));
         title.id = 'plan-offer-title';
         body.appendChild(title);
         body.appendChild(el('p', 'plan-offer-terms', t('planOffer.terms',
             'Try it free for 14 days, no card needed. Then {price}/mo, cancel anytime.', { price: info.price })));
+        if (state.draft) {
+            body.appendChild(el('p', 'plan-offer-draft', t('planOffer.draftNote',
+                'Start now or publish first: the 14 days begin when you start the trial.')));
+        }
 
         var actions = el('div', 'plan-offer-actions');
         var start = el('button', 'btn btn-primary plan-offer-start');
@@ -261,7 +263,7 @@
 
         var tier = result.tier;
         var orgId = opts.org.id;
-        var state = { busy: false, error: '' };
+        var state = { busy: false, error: '', draft: result.draft === true };
         var draw = function () { return render(container, tier, state); };
         if (!draw()) { container.hidden = true; return false; }
         container.hidden = false;

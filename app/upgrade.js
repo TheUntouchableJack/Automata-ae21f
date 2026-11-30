@@ -52,6 +52,36 @@ async function initUpgrade() {
     // Returning from Stripe, or arriving from a ?plan= link
     checkReturnState();
     handlePlanDeepLink();
+
+    // The owner's own numbers in the header (Free). Never blocks the page.
+    loadUpgradeSignalLine();
+}
+
+/** "12 regulars haven't been back in 3 weeks. 210 of 250 customer spots used." Free only; '' when nothing to say. */
+function upgradeSignalLine(sig) {
+    if (!sig || sig.plan !== 'free') return '';
+    const parts = [];
+    const lapsed = Number(sig.lapsed_21d) || 0;
+    if (lapsed === 1) parts.push("1 regular hasn't been back in 3 weeks.");
+    else if (lapsed > 1) parts.push(`${lapsed.toLocaleString()} regulars haven't been back in 3 weeks.`);
+    const cur = Number(sig.members?.current), lim = Number(sig.members?.limit);
+    if (Number.isFinite(cur) && Number.isFinite(lim) && lim > 0 && cur >= Math.ceil(lim * 0.5)) {
+        parts.push(`${cur.toLocaleString()} of ${lim.toLocaleString()} customer spots used.`);
+    }
+    const blocked = Number(sig.quota_blocked_30d) || 0;
+    if (blocked > 0) parts.push(`${blocked.toLocaleString()} messages couldn't go out on Free's 50 emails.`);
+    return parts.join(' ');
+}
+
+async function loadUpgradeSignalLine() {
+    const el = document.getElementById('upgrade-signal-line');
+    if (!el || !currentOrganization?.id || (currentOrganization.plan_type || 'free') !== 'free') return;
+    try {
+        const { data, error } = await window.supabase.rpc('get_upgrade_signals', { p_org_id: currentOrganization.id });
+        const line = error ? '' : upgradeSignalLine(data);
+        el.textContent = line;
+        el.hidden = !line;
+    } catch (e) { /* the header stays as it is */ }
 }
 
 // ===== Load User Profile =====
@@ -145,10 +175,16 @@ function upgradeCardState(cardPlan, org, opts) {
         return { action: 'checkout', label: trial ? 'Start Free Trial' : 'Subscribe', primary: true };
     }
 
-    // Subscribed: the matching card is current; every other card changes plan in Stripe's portal.
+    // Subscribed: the matching card is current. During a trial, another paid plan switches in the
+    // app (change-plan: Stripe's portal can't switch a trial with no card); otherwise, and for Free
+    // (a cancel), Stripe's portal.
     if (cardPlan === tier) return { action: 'current', label: 'Current Plan', primary: false };
     if (!opts.canManage) return { action: 'none', label: 'Ask your account owner', primary: false };
     const higher = (UPGRADE_TIER_ORDER[cardPlan] ?? 0) > (UPGRADE_TIER_ORDER[tier] ?? 0);
+    const trialing = planType === 'subscription' && org?.subscription_status === 'trialing';
+    if (trialing && ['starter', 'growth', 'scale'].includes(cardPlan)) {
+        return { action: 'switch', label: 'Change Plan', primary: higher };
+    }
     return { action: 'portal', label: 'Change Plan', primary: higher };
 }
 
@@ -233,13 +269,14 @@ function updatePlanCards(org) {
 
         const state = upgradeCardState(cardPlan, org, opts);
         card.classList.toggle('current', state.action === 'current');
-        btn.classList.remove('checkout-btn', 'portal-btn', 'current-plan-btn', 'btn-primary', 'btn-secondary');
+        btn.classList.remove('checkout-btn', 'portal-btn', 'switch-btn', 'current-plan-btn', 'btn-primary', 'btn-secondary');
         btn.classList.add(state.primary ? 'btn-primary' : 'btn-secondary');
         btn.textContent = state.label;
         btn.disabled = state.action === 'current' || state.action === 'none';
         btn.hidden = !!state.hidden;
         if (state.action === 'checkout') btn.classList.add('checkout-btn');
         if (state.action === 'portal') btn.classList.add('portal-btn');
+        if (state.action === 'switch') btn.classList.add('switch-btn');
         if (state.action === 'current') btn.classList.add('current-plan-btn');
     });
 }
@@ -256,6 +293,12 @@ function setupEventListeners() {
         if (checkoutBtn && !checkoutBtn.disabled) {
             const plan = checkoutBtn.dataset.plan;
             if (plan) handleCheckout(plan, checkoutBtn);
+            return;
+        }
+        const switchBtn = e.target.closest('.switch-btn');
+        if (switchBtn && !switchBtn.disabled) {
+            const plan = switchBtn.dataset.plan || switchBtn.closest('.upgrade-plan-card')?.dataset.plan;
+            if (plan) handlePlanSwitch(plan, switchBtn);
             return;
         }
         const portalBtn = e.target.closest('.portal-btn');
@@ -327,6 +370,47 @@ async function handleCheckout(plan, btn) {
         btn.disabled = false;
         btn.textContent = originalText;
     }
+}
+
+// ===== Switch plans during a trial (change-plan) =====
+// Same billing period, the trial end kept, no charge now. The webhook then sets the new plan on the
+// org; the page waits for it like it does after checkout.
+async function handlePlanSwitch(plan, btn) {
+    if (!currentOrganization || upgradeViewingAs()) return;
+    const originalText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Switching…';
+    try {
+        const session = await getValidSession();
+        if (!session) throw new Error('Session expired. Please refresh the page and log in again.');
+        const response = await fetch(UPGRADE_FUNCTIONS_URL + 'change-plan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` },
+            body: JSON.stringify({ organizationId: currentOrganization.id, tier: plan })
+        });
+        let data = {};
+        try { data = await response.json(); } catch (e) { data = {}; }
+        if (!response.ok || !data.ok) throw new Error(data.error || 'Could not change the plan. Please try again.');
+        const name = (PLAN_LIMITS.subscription[plan] && PLAN_LIMITS.subscription[plan].name) || plan;
+        const ends = data.trial_end ? new Date(data.trial_end * 1000).toLocaleDateString() : null;
+        showToast(ends ? `You're on ${name} now. Your trial still ends ${ends}.` : `You're on ${name} now.`, 'success');
+        await waitForPlan(plan);
+    } catch (err) {
+        console.error('Plan switch error:', err);
+        showToast(err.message || 'Could not change the plan. Please try again.', 'error');
+        btn.disabled = false;
+        btn.textContent = originalText;
+    }
+}
+
+/** Reload the org until the webhook has set the new plan (up to ~20 s), then redraw. */
+async function waitForPlan(plan) {
+    for (let i = 0; i < 10; i++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        await loadOrganization();
+        if (currentOrganization?.subscription_tier === plan) break;
+    }
+    renderCurrentPlan();
 }
 
 // ===== Stripe customer portal (change plan, card, cancel) =====

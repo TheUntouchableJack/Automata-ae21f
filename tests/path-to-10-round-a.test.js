@@ -411,7 +411,7 @@ describe('A3: copy that matches the product', () => {
     expect(read('app/welcome-banner.js')).not.toMatch(/drafted 4 automations/)
     for (const lang of ['en', 'es', 'fr', 'de', 'it', 'pt', 'zh', 'ar']) {
       const w = JSON.parse(read(`i18n/${lang}.json`)).welcome
-      expect(w.automationsDesc, lang).not.toMatch(/4/)
+      expect(w.automationsDesc, lang).not.toMatch(/drafted|\b4 /)
       expect(w.automationsOnDesc, lang).toMatch(/\{count\}/)
       expect(w.automationsReadyDesc, lang).toBeTruthy()
     }
@@ -428,7 +428,7 @@ describe('A3: copy that matches the product', () => {
     await window.__WB.show(db, { welcome_progress: null }, 'Cafe', 'org-1')
     await new Promise((r) => setTimeout(r, 0))
     const card = document.querySelector('.welcome-card[data-card="automations"]')
-    expect(card.querySelector('p').textContent).toMatch(/^2 automations are on\./)
+    expect(card.querySelector('p').textContent).toMatch(/^2 automations are on[.:]/)
     expect(card.querySelector('.welcome-cta').textContent).toMatch(/See what's on/)
     expect(card.querySelector('.welcome-cta').getAttribute('href')).toBe('/app/automations.html?view=lifecycle')
     expect(calls[0].ops).toContainEqual(['eq', 'organization_id', 'org-1'])
@@ -444,7 +444,7 @@ describe('A3: copy that matches the product', () => {
     await window.__WB.show(db, { welcome_progress: null }, 'Cafe', 'org-1')
     await new Promise((r) => setTimeout(r, 0))
     const card = document.querySelector('.welcome-card[data-card="automations"]')
-    expect(card.querySelector('p').textContent).toMatch(/off until you switch them on/)
+    expect(card.querySelector('p').textContent).toMatch(/off until you switch (them|it) on/)
     expect(card.querySelector('.welcome-cta').textContent).toMatch(/Turn them on/)
   })
 

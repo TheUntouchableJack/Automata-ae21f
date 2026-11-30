@@ -537,7 +537,19 @@
     "capNearDesc": "A {limit}, i nuovi clienti non potranno iscriversi. Passa a un piano superiore per continuare a crescere.",
     "capFullTitle": "Il tuo programma è pieno: {current} clienti su {limit}",
     "capFullDesc": "I nuovi clienti non potranno iscriversi finché non passi a un piano superiore.",
-    "capUpgrade": "Passa a un piano superiore"
+    "capUpgrade": "Passa a un piano superiore",
+    "signalTitleOne": "1 cliente abituale non torna da 3 settimane",
+    "signalTitleMany": "{count} clienti abituali non tornano da 3 settimane",
+    "signalDescOff": "La riconquista di Royal è pronta: un’email con 50 punti bonus per i clienti abituali assenti da 14 giorni. Il piano Gratuito ne invia fino a 50 al mese.",
+    "signalDescBlocked": "{blocked} email di riconquista non sono partite: il piano Gratuito invia {limit} email al mese. Starter ne invia 1.000.",
+    "signalDescShort": "Al piano Gratuito restano {left} email questo mese. Starter ne invia 1.000.",
+    "signalCtaOn": "Attiva la riconquista",
+    "signalCtaStarter": "Vedi Starter",
+    "weekTitle": "Cosa ha fatto Royal questa settimana",
+    "weekSent": "messaggi inviati",
+    "weekPoints": "punti bonus assegnati",
+    "weekBack": "clienti sono tornati",
+    "weekQuiet": "Tutto tranquillo per ora. La riconquista controlla ogni mattina i clienti abituali assenti da 14 giorni."
   },
   "aiFeed": {
     "title": "Feed Intelligenza IA",
@@ -2019,7 +2031,7 @@
     "completed": "Completato",
     "lockedHint": "Completa prima il passaggio 1",
     "automationsTitle": "Le tue automazioni",
-    "automationsDesc": "Le automazioni inviano per te messaggi di riconquista, regali di compleanno e bonus serie. Scegli quelle che vuoi nella pagina Automazioni.",
+    "automationsDesc": "Le automazioni riportano i clienti abituali: un’email di riconquista dopo 14 giorni di assenza, e il check-in paga i bonus serie e traguardo. Scegli cosa attivare nella pagina Automazioni.",
     "automationsLink": "Rivedi automazioni",
     "appTitle": "La tua nuova applicazione",
     "appDesc": "{name} Rewards è pronta da personalizzare. Aggiungi il tuo branding, imposta i valori dei punti e configura le ricompense prima di condividere con i clienti.",
@@ -2036,10 +2048,11 @@
     "rewardsTitle": "Programma premi",
     "rewardsDesc": "Configura premi che i tuoi clienti adoreranno. Crea vantaggi a punti, esclusivi per livello, o lascia che l'IA suggerisca i premi migliori.",
     "rewardsLink": "Sfoglia premi",
-    "automationsOnDesc": "{count} automazioni sono attive. Royal invia per te messaggi di riconquista, regali di compleanno e bonus serie. Disattivane una nella pagina Automazioni.",
-    "automationsReadyDesc": "Le tue automazioni sono pronte: riconquista, compleanno, bonus serie, messaggi di livello e traguardi. Restano disattivate finché non le attivi.",
+    "automationsOnDesc": "{count} automazioni sono attive: Royal scrive ai clienti abituali assenti da 14 giorni, e il check-in paga i bonus serie e traguardo. Disattivane una nella pagina Automazioni.",
+    "automationsReadyDesc": "La tua riconquista è pronta: un’email con 50 punti bonus per i clienti abituali assenti da 14 giorni. Resta disattivata finché non la attivi. Il check-in paga già i bonus serie e traguardo.",
     "automationsOnLink": "Vedi cosa è attivo",
-    "automationsReadyLink": "Attivale"
+    "automationsReadyLink": "Attivale",
+    "automationsOnDescOne": "1 automazione è attiva: Royal scrive ai clienti abituali assenti da 14 giorni, e il check-in paga i bonus serie e traguardo. Disattivala nella pagina Automazioni."
   },
   "ctaBand": {
     "build1": "Crea il tuo programma gratis: guardalo prima di registrarti",
@@ -2623,6 +2636,8 @@
     "stay": "Resta su Gratis",
     "tryLink": "Prova {plan} gratis per 14 giorni →",
     "errorSession": "La sessione è scaduta. Ricarica la pagina e riprova.",
-    "errorGeneric": "Impossibile aprire il pagamento. Riprova."
+    "errorGeneric": "Impossibile aprire il pagamento. Riprova.",
+    "eyebrowDraft": "La tua app è quasi pronta",
+    "draftNote": "Inizia ora o pubblica prima: i 14 giorni partono quando avvii la prova."
   }
 }

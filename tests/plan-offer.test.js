@@ -74,7 +74,6 @@ describe('eligibility matrix', () => {
     ['no role', { role: undefined }, 'role'],
     ['super admin', { isSuperAdmin: true }, 'super_admin'],
     ['"view as"', { viewingAs: true }, 'viewing_as'],
-    ['no published app', { hasPublishedApp: false }, 'no_published_app'],
     ['dismissed', { dismissed: true }, 'dismissed'],
     ['account 31 days old', { accountCreatedAt: new Date(NOW - 31 * DAY).toISOString() }, 'account_too_old'],
     ['no creation date', { accountCreatedAt: undefined }, 'account_age_unknown'],
@@ -127,7 +126,7 @@ describe('check()', () => {
   it('eligible owner: one billing query, the tier back', async () => {
     const calls = stubDb()
     const r = await PO.check({ user: USER, org: ORG, role: 'owner', isSuperAdmin: false, hasPublishedApp: true })
-    expect(r).toEqual({ eligible: true, tier: 'growth', reason: null })
+    expect(r).toEqual({ eligible: true, tier: 'growth', reason: null, draft: false })
     expect(calls.map((c) => c.table)).toEqual(['organizations'])
     expect(calls[0].cols).toBe('subscription_status, cancelled_at')
   })
@@ -143,8 +142,12 @@ describe('check()', () => {
     expect(r.eligible).toBe(true)
     expect(calls[0].table).toBe('customer_apps')
     expect(calls[0].filters).toEqual(expect.arrayContaining([['eq', 'is_published', true], ['is', 'deleted_at', null], ['eq', 'organization_id', 'org-1']]))
+    // A draft no longer hides the offer (path to 10, 2026-11-30): it's offered, marked as a draft.
     stubDb({ published: [] })
-    expect((await PO.check({ user: USER, org: ORG, role: 'owner' })).reason).toBe('no_published_app')
+    const draft = await PO.check({ user: USER, org: ORG, role: 'owner' })
+    expect(draft.eligible).toBe(true)
+    expect(draft.draft).toBe(true)
+    expect(r.draft).toBe(false)
   })
   it('"view as" and dismissal come from the browser', async () => {
     stubDb()
@@ -191,6 +194,21 @@ describe('mount(): the card', () => {
     expect(box.querySelector('.plan-offer-stay').textContent).toBe('Stay on Free')
     expect(box.getAttribute('role')).toBe('region')
     expect(box.querySelector('script, [onclick], [onerror]')).toBe(null)
+  })
+
+  it('a draft app gets the offer with its own lines (path to 10, 2026-11-30)', async () => {
+    stubDb({ published: [] })
+    expect(await PO.mount({ container: box, user: USER, org: ORG, role: 'owner' })).toBe(true)
+    expect(box.querySelector('.plan-offer-eyebrow').textContent).toBe('Your app is almost ready')
+    expect(box.querySelector('.plan-offer-draft').textContent)
+      .toBe('Start now or publish first: the 14 days begin when you start the trial.')
+  })
+
+  it('a live app: the live line, no draft note', async () => {
+    stubDb()
+    expect(await PO.mount({ container: box, user: USER, org: ORG, role: 'owner', hasPublishedApp: true })).toBe(true)
+    expect(box.querySelector('.plan-offer-eyebrow').textContent).toBe('Your app is live')
+    expect(box.querySelector('.plan-offer-draft')).toBe(null)
   })
 
   it('each tier shows its own price', async () => {
@@ -290,9 +308,9 @@ describe('wiring', () => {
     expect(offer.nextElementSibling.id).toBe('member-cap-warning')
   })
   it('script order: plan-limits, then plan-offer, then the page script; css versioned on its own', () => {
-    for (const [html, page] of [[DASH_HTML, 'dashboard.js?v=30'], [INTEL_HTML, 'intelligence.js?v=17']]) {
+    for (const [html, page] of [[DASH_HTML, 'dashboard.js?v=31'], [INTEL_HTML, 'intelligence.js?v=17']]) {
       const pl = html.indexOf('plan-limits.js?v=5"')
-      const po = html.indexOf('plan-offer.js?v=1"')
+      const po = html.indexOf('plan-offer.js?v=2"')
       const auth = html.indexOf('auth.js?v=')
       expect(pl).toBeGreaterThan(0)
       expect(po).toBeGreaterThan(pl)

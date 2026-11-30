@@ -275,8 +275,9 @@ async function loadAppMetrics() {
         // Load dashboard summary
         await loadDashboardSummary();
 
-        // Customer cap warning (80% and full). Not awaited: it never blocks the page.
-        loadMemberCapWarning();
+        // Customer cap warning (80% and full), then the owner's own numbers (the Free card, the
+        // week panel, a line on the cap warning). Not awaited: they never block the page.
+        loadMemberCapWarning().then(loadUpgradeSignals);
 
         // Load member growth chart
         await loadMemberGrowthChart(currentPeriodDays);
@@ -752,6 +753,122 @@ async function loadMemberCapWarning() {
         box.hidden = false;
     } catch (e) {
         console.warn('[Dashboard] member cap check failed:', e);
+    }
+}
+
+// ===== The owner's numbers at the upgrade point (get_upgrade_signals) =====
+// One RPC, the org's members only. Pure copy rules first (tested), then the DOM.
+function signalT(key, fallback, vars) {
+    let s = window.I18n?.t ? window.I18n.t(key, vars) : null;
+    if (!s || s === key) s = fallback.replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] !== undefined ? vars[k] : m));
+    return s;
+}
+
+/** The lapsed-regulars line, or '' when none. */
+function lapsedLine(n) {
+    if (!(n > 0)) return '';
+    return n === 1
+        ? signalT('dashboard.signalTitleOne', "1 regular hasn't been back in 3 weeks", { count: n })
+        : signalT('dashboard.signalTitleMany', "{count} regulars haven't been back in 3 weeks", { count: n.toLocaleString() });
+}
+
+/**
+ * The Free card: { title, desc, cta, href } or null. Shown on Free when regulars have lapsed and
+ * Royal can do something about it: switch Win-Back on, or (on, but Free's 50 emails ran out or will)
+ * Starter.
+ */
+function upgradeSignalCard(sig) {
+    if (!sig || sig.plan !== 'free') return null;
+    const lapsed = Number(sig.lapsed_21d) || 0;
+    if (lapsed <= 0) return null;
+    const title = lapsedLine(lapsed);
+    if (!sig.winback_on) {
+        return {
+            title,
+            desc: signalT('dashboard.signalDescOff', "Royal's Win-Back is ready: an email with 50 bonus points for regulars away 14 days. Free sends up to 50 a month."),
+            cta: signalT('dashboard.signalCtaOn', 'Turn on Win-Back'),
+            href: '/app/automations.html?view=lifecycle'
+        };
+    }
+    const used = Number(sig.emails?.used) || 0;
+    const limit = Number(sig.emails?.limit) || 0;
+    const left = Math.max(0, limit - used);
+    const blocked = Number(sig.quota_blocked_30d) || 0;
+    if (blocked > 0) {
+        return {
+            title,
+            desc: signalT('dashboard.signalDescBlocked', "{blocked} win-backs couldn't go out: Free sends {limit} emails a month. Starter sends 1,000.", { blocked: blocked.toLocaleString(), limit: limit.toLocaleString() }),
+            cta: signalT('dashboard.signalCtaStarter', 'See Starter'),
+            href: '/app/upgrade.html'
+        };
+    }
+    if (lapsed > left) {
+        return {
+            title,
+            desc: signalT('dashboard.signalDescShort', 'Free has {left} emails left this month. Starter sends 1,000.', { left: left.toLocaleString() }),
+            cta: signalT('dashboard.signalCtaStarter', 'See Starter'),
+            href: '/app/upgrade.html'
+        };
+    }
+    return null;
+}
+
+/** The week panel: shown once an automation is on or anything happened. */
+function royalWeekState(sig) {
+    if (!sig || !sig.week) return null;
+    const w = sig.week;
+    const sent = Number(w.messages_sent) || 0;
+    const points = Number(w.bonus_points) || 0;
+    const back = Number(w.came_back) || 0;
+    if (!sig.winback_on && sent === 0 && points === 0 && back === 0) return null;
+    return { sent, points, back, quiet: sent === 0 && points === 0 && back === 0 };
+}
+
+async function loadUpgradeSignals() {
+    if (!currentOrganization?.id) return;
+    try {
+        const { data, error } = await supabase.rpc('get_upgrade_signals', { p_org_id: currentOrganization.id });
+        if (error || !data) return;
+
+        const card = upgradeSignalCard(data);
+        const box = document.getElementById('upgrade-signal');
+        if (box) {
+            if (card) {
+                document.getElementById('upgrade-signal-title').textContent = card.title;
+                document.getElementById('upgrade-signal-desc').textContent = card.desc;
+                const cta = document.getElementById('upgrade-signal-cta');
+                cta.textContent = card.cta;
+                cta.setAttribute('href', card.href);
+            }
+            box.hidden = !card;
+        }
+
+        // The same line on the customer-cap warning when it shows.
+        const extra = document.getElementById('member-cap-warning-extra');
+        const capBox = document.getElementById('member-cap-warning');
+        if (extra) {
+            const line = lapsedLine(Number(data.lapsed_21d) || 0);
+            extra.textContent = line ? `${line}.` : '';
+            extra.hidden = !line || !capBox || capBox.hidden;
+        }
+
+        const week = royalWeekState(data);
+        const panel = document.getElementById('royal-week');
+        if (panel) {
+            if (week) {
+                document.getElementById('royal-week-sent').textContent = week.sent.toLocaleString();
+                document.getElementById('royal-week-points').textContent = week.points.toLocaleString();
+                document.getElementById('royal-week-back').textContent = week.back.toLocaleString();
+                const note = document.getElementById('royal-week-note');
+                note.textContent = week.quiet
+                    ? signalT('dashboard.weekQuiet', 'Quiet so far. Win-Back checks every morning for regulars away 14 days.')
+                    : '';
+                note.hidden = !week.quiet;
+            }
+            panel.hidden = !week;
+        }
+    } catch (e) {
+        console.warn('[Dashboard] upgrade signals skipped:', e);
     }
 }
 

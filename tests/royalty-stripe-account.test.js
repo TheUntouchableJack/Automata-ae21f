@@ -221,7 +221,7 @@ describe('the starter-automation seeders are gone', () => {
   })
 
   it('returning visitors get the new files', () => {
-    expect(read('app/dashboard.html')).toContain('dashboard.js?v=30"')
+    expect(read('app/dashboard.html')).toContain('dashboard.js?v=31"')
     expect(read('app/intelligence.html')).toContain('intelligence.js?v=17"')
   })
 })

@@ -1444,7 +1444,12 @@ function handleConfirmAndSignup() {
     // withAttribution carries this visit's source (?src=) to the signup page,
     // which stores it on the account. A code redirect clicks no link, so the
     // delegated listener in js/analytics.js can't add it here.
-    const signupUrl = '/app/signup.html?onboarding=true';
+    // A paid plan picked earlier on Pricing (app/signup.html stores it in sessionStorage) rides
+    // along, so the account records it and the dashboard can offer that plan's trial.
+    let pickedPlan = '';
+    try { pickedPlan = (sessionStorage.getItem('royalty_plan_intent') || '').toLowerCase(); } catch (e) { /* private mode */ }
+    const signupUrl = '/app/signup.html?onboarding=true'
+        + (['starter', 'growth', 'scale'].includes(pickedPlan) ? '&plan=' + pickedPlan : '');
     window.location.href = window.Analytics?.withAttribution ? window.Analytics.withAttribution(signupUrl) : signupUrl;
 }
 

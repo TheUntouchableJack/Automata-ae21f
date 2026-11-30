@@ -537,7 +537,19 @@
     "capNearDesc": "À {limit}, les nouveaux clients ne pourront plus s'inscrire. Passez à l'offre supérieure pour continuer à grandir.",
     "capFullTitle": "Votre programme est complet : {current} clients sur {limit}",
     "capFullDesc": "Les nouveaux clients ne peuvent pas s'inscrire tant que vous ne passez pas à l'offre supérieure.",
-    "capUpgrade": "Passer à l'offre supérieure"
+    "capUpgrade": "Passer à l'offre supérieure",
+    "signalTitleOne": "1 habitué n'est pas revenu depuis 3 semaines",
+    "signalTitleMany": "{count} habitués ne sont pas revenus depuis 3 semaines",
+    "signalDescOff": "La relance de Royal est prête : un e-mail avec 50 points bonus pour les habitués absents depuis 14 jours. Le forfait Gratuit en envoie jusqu'à 50 par mois.",
+    "signalDescBlocked": "{blocked} relances n'ont pas pu partir : le forfait Gratuit envoie {limit} e-mails par mois. Starter en envoie 1 000.",
+    "signalDescShort": "Il reste {left} e-mails au forfait Gratuit ce mois-ci. Starter en envoie 1 000.",
+    "signalCtaOn": "Activer la relance",
+    "signalCtaStarter": "Voir Starter",
+    "weekTitle": "Ce que Royal a fait cette semaine",
+    "weekSent": "messages envoyés",
+    "weekPoints": "points bonus offerts",
+    "weekBack": "clients sont revenus",
+    "weekQuiet": "Calme pour l'instant. La relance vérifie chaque matin les habitués absents depuis 14 jours."
   },
   "aiFeed": {
     "title": "Fil d'Intelligence IA",
@@ -2019,7 +2031,7 @@
     "completed": "Terminé",
     "lockedHint": "Terminez d'abord l'étape 1",
     "automationsTitle": "Vos automatisations",
-    "automationsDesc": "Les automatisations envoient pour vous des relances, des cadeaux d'anniversaire et des bonus de série. Choisissez celles que vous voulez sur la page Automatisations.",
+    "automationsDesc": "Les automatisations font revenir vos habitués : un e-mail de relance après 14 jours d'absence, et le check-in verse les bonus de série et d'étape. Choisissez ce qui tourne sur la page Automatisations.",
     "automationsLink": "Examiner les automatisations",
     "appTitle": "Votre nouvelle application",
     "appDesc": "{name} Rewards est prête à personnaliser. Ajoutez votre marque, définissez les valeurs de points et configurez les récompenses avant de partager avec vos clients.",
@@ -2036,10 +2048,11 @@
     "rewardsTitle": "Programme de récompenses",
     "rewardsDesc": "Créez des récompenses que vos clients adoreront. Configurez des avantages par points, des exclusivités par niveau, ou laissez l'IA suggérer les meilleures récompenses.",
     "rewardsLink": "Voir les récompenses",
-    "automationsOnDesc": "{count} automatisations sont actives. Royal envoie pour vous des relances, des cadeaux d'anniversaire et des bonus de série. Désactivez-en une sur la page Automatisations.",
-    "automationsReadyDesc": "Vos automatisations sont prêtes : relance, anniversaire, bonus de série, messages de niveau et d'étape. Elles restent désactivées jusqu'à ce que vous les activiez.",
+    "automationsOnDesc": "{count} automatisations sont actives : Royal écrit aux habitués absents depuis 14 jours, et le check-in verse les bonus de série et d'étape. Désactivez-en une sur la page Automatisations.",
+    "automationsReadyDesc": "Votre relance est prête : un e-mail avec 50 points bonus pour les habitués absents depuis 14 jours. Elle reste désactivée jusqu'à ce que vous l'activiez. Le check-in verse déjà les bonus de série et d'étape.",
     "automationsOnLink": "Voir ce qui est actif",
-    "automationsReadyLink": "Les activer"
+    "automationsReadyLink": "Les activer",
+    "automationsOnDescOne": "1 automatisation est active : Royal écrit aux habitués absents depuis 14 jours, et le check-in verse les bonus de série et d'étape. Désactivez-la sur la page Automatisations."
   },
   "ctaBand": {
     "build1": "Créez votre programme gratuitement — voyez-le avant de vous inscrire",
@@ -2623,6 +2636,8 @@
     "stay": "Rester sur Gratuit",
     "tryLink": "Essayez {plan} gratuitement 14 jours →",
     "errorSession": "Votre session a expiré. Actualisez la page et réessayez.",
-    "errorGeneric": "Impossible d'ouvrir le paiement. Veuillez réessayer."
+    "errorGeneric": "Impossible d'ouvrir le paiement. Veuillez réessayer.",
+    "eyebrowDraft": "Votre app est presque prête",
+    "draftNote": "Commencez maintenant ou publiez d'abord : les 14 jours démarrent au début de l'essai."
   }
 }
