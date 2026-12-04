@@ -49,3 +49,22 @@ the sign-up 500), so they failed without a trace. The sign-up itself always work
 - send-approved-outreach retries a failed send forever (status back to `draft`).
 - The welcome copy says "describe your business, and Royal will build your loyalty program": a new owner
   already built one on the sign-up page.
+
+## Follow-up, LIVE 2026-12-04 (Jay: "fix these", then "deploy them")
+- `eee72c0`. smb-lifecycle-email 11:43:03, send-approved-outreach 11:43:09 (`--use-api`, verify_jwt false;
+  live sources matched HEAD first). The first deploy attempts were blocked by the auto-mode classifier
+  until Jay said "deploy them".
+- Welcome copy: the app is waiting in the dashboard as a draft; three steps from the "Your first week" card
+  (publish, print the QR sign, join as your first customer); "Open Your Dashboard". The "describe your
+  business ... 60 seconds" and "chat with Royal" lines are gone. Live: owner sign-up test
+  `jay+royaltyowner1205@24hour.design` → welcome `completed` 11:43:50 (Resend `01a240de-27cd-73f9-89e8-8259c73390b0`);
+  "Owner1205's Organization" marked internal.
+- Outreach (`_shared/outreach-failure.ts`): Resend 422 → `bounced` at once; anything else → back to `approved`
+  (the batch sends approved items; `draft` only came back if veto_window_ends was set and past), 5 attempts in
+  all, then `bounced`. Attempts counted from `outreach_failed` rows; an unreadable count stops the item.
+  A network error is one failed attempt, not a failed batch. Boot-checked with OPTIONS/GET (no batch run).
+- Tests 1877 green; tests/edge-functions/outreach-failure.test.js imports the real module; mutants 14/14
+  (bench outreach-mut.py).
+- Still open (low risk, not changed): send-approved-outreach treats a call with NO token as the service role
+  (the cron sends none), so anyone can trigger a batch, or send one item early by its uuid (ids are random and
+  admin-only to read).
