@@ -1,14 +1,16 @@
 // Supabase Edge Function: smb-lifecycle-email
 // Sends branded lifecycle emails to SMB owners (welcome, onboarding, milestones, win-back).
 // Called from:
-//   - handle_new_user() trigger via pg_net (welcome email on signup)
+//   - the auth.users triggers via pg_net (welcome email when an owner confirms their address;
+//     no key: see ../_shared/keyless-welcome.ts)
 //   - royalty-self-growth nightly loop (onboarding drip, milestones, win-back)
 //
-// Service-role only — no browser calls.
+// Service-role only — no browser calls — except that keyless owner welcome.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { wrapEmail } from '../_shared/email-template.ts'
+import { checkKeylessWelcome } from '../_shared/keyless-welcome.ts'
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!
@@ -505,22 +507,35 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    // Fix 6: Service-role only — reject browser calls
+    // Fix 6: Service-role only — reject browser calls. One exception: the owner welcome from the
+    // auth.users triggers, which hold no key (checkKeylessWelcome, 20261204000001).
     const authHeader = req.headers.get('Authorization') || ''
     const token = authHeader.replace('Bearer ', '')
-    if (token !== supabaseServiceKey) {
-      return new Response(JSON.stringify({ error: 'Service role only' }), {
-        status: 403, headers: { 'Content-Type': 'application/json' }
-      })
-    }
+    const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    const body = await req.json()
-    const { type, email, first_name, org_name, user_id } = body as {
-      type: string
-      email: string
-      first_name?: string
-      org_name?: string
-      user_id?: string
+    let type = '', email = ''
+    let first_name: string | undefined = undefined
+    let org_name: string | undefined = undefined
+    let user_id: string | undefined = undefined
+    if (token === supabaseServiceKey) {
+      const body = await req.json()
+      ;({ type, email, first_name, org_name, user_id } = body as {
+        type: string
+        email: string
+        first_name?: string
+        org_name?: string
+        user_id?: string
+      })
+    } else {
+      const body = await req.json().catch(() => ({}))
+      const welcome = await checkKeylessWelcome(supabase, body)
+      if (!welcome.ok) {
+        log('info', 'Keyless call refused', { status: welcome.status, error: welcome.error })
+        return new Response(JSON.stringify({ error: welcome.error }), {
+          status: welcome.status, headers: { 'Content-Type': 'application/json' }
+        })
+      }
+      ;({ type, email, first_name, user_id } = welcome)
     }
 
     if (!type || !email) {
@@ -530,7 +545,6 @@ Deno.serve(async (req: Request) => {
     }
 
     // Fix 3: Rate limiting — max 3 emails per type per email per 24h
-    const supabase = createClient(supabaseUrl, supabaseServiceKey)
     const { data: rateCheck } = await supabase.rpc('check_and_record_rate_limit', {
       p_identifier: `lifecycle:${email}:${type}`,
       p_action_type: 'lifecycle_email',
