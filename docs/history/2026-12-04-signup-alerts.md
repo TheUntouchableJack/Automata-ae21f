@@ -46,9 +46,9 @@ the sign-up 500), so they failed without a trace. The sign-up itself always work
 ## Found, not changed
 - The service-role key in the repo's `.env` is not the value the edge functions hold: a call with it gets
   "Service role only" from smb-lifecycle-email. It still works for PostgREST. Same before this change.
-- send-approved-outreach retries a failed send forever (status back to `draft`).
+- send-approved-outreach retries a failed send forever (status back to `draft`). Fixed: follow-up below.
 - The welcome copy says "describe your business, and Royal will build your loyalty program": a new owner
-  already built one on the sign-up page.
+  already built one on the sign-up page. Fixed: follow-up below.
 
 ## Follow-up, LIVE 2026-12-04 (Jay: "fix these", then "deploy them")
 - `eee72c0`. smb-lifecycle-email 11:43:03, send-approved-outreach 11:43:09 (`--use-api`, verify_jwt false;
