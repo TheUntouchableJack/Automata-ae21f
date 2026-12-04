@@ -10,7 +10,7 @@ function getEmailTemplate(type, data) {
 
   switch (type) {
     case 'welcome':
-      return { subject: `Welcome to Royalty, ${name}!`, preheader: 'Your AI-powered loyalty program is ready to launch' };
+      return { subject: `Welcome to Royalty, ${name}!`, preheader: 'Your loyalty app is ready. Three steps to your first customer.' };
     case 'onboarding_create_app':
       return { subject: `${name}, your loyalty app is one click away`, preheader: 'Create your branded loyalty program in 60 seconds' };
     case 'onboarding_meet_royal':
@@ -55,7 +55,7 @@ describe('SMB Lifecycle Email Templates', () => {
     it('should return welcome template with personalized subject', () => {
       const t = getEmailTemplate('welcome', { firstName: 'Jay' });
       expect(t.subject).toBe('Welcome to Royalty, Jay!');
-      expect(t.preheader).toContain('AI-powered');
+      expect(t.preheader).toContain('Three steps to your first customer');
     });
 
     it('should use "there" as fallback name', () => {

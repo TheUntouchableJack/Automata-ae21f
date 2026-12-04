@@ -12,6 +12,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { wrapEmail } from '../_shared/email-template.ts'
+import { recordOutreachFailure } from '../_shared/outreach-failure.ts'
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!
@@ -69,30 +70,36 @@ async function sendEmail(
   subject: string,
   html: string,
   text: string
-): Promise<{ success: boolean; messageId?: string; error?: string }> {
+): Promise<{ success: boolean; messageId?: string; error?: string; httpStatus?: number | null }> {
   if (!RESEND_API_KEY) {
     log('info', 'Stub: would send email', { to })
     return { success: true, messageId: 'stub-' + Date.now() }
   }
 
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${RESEND_API_KEY}`,
-    },
-    body: JSON.stringify({
-      from: FROM_EMAIL,
-      to,
-      subject,
-      html,
-      text,
-    }),
-  })
+  let response: Response
+  try {
+    response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${RESEND_API_KEY}`,
+      },
+      body: JSON.stringify({
+        from: FROM_EMAIL,
+        to,
+        subject,
+        html,
+        text,
+      }),
+    })
+  } catch (err) {
+    // A network error: one failed attempt for this item, not a failed batch.
+    return { success: false, error: `Network error: ${String((err as Error)?.message ?? err).slice(0, 200)}`, httpStatus: null }
+  }
 
   if (!response.ok) {
     const err = await response.text()
-    return { success: false, error: `Resend ${response.status}: ${err.slice(0, 200)}` }
+    return { success: false, error: `Resend ${response.status}: ${err.slice(0, 200)}`, httpStatus: response.status }
   }
 
   const data = await response.json()
@@ -147,23 +154,11 @@ async function sendItem(
 
     return { success: true }
   } else {
-    // Mark as failed so it doesn't retry forever
-    await supabase
-      .from('outreach_queue')
-      .update({
-        status: 'draft',  // leave as draft so it retries next cycle
-        outcome: `Send failed: ${result.error}`,
-      })
-      .eq('id', item.id)
-
-    await supabase.from('self_growth_log').insert({
-      action_type: 'outreach_failed',
-      description: `Failed to send outreach to ${item.target_email}: ${result.error}`,
-      status: 'failed',
-      metadata: { outreach_id: item.id, error: result.error },
-    })
-
-    return { success: false, error: result.error }
+    // A bad address stops now; anything else retries, OUTREACH_MAX_ATTEMPTS times in all (../_shared/outreach-failure.ts).
+    const error = result.error || 'Unknown send error'
+    const { status, attempt } = await recordOutreachFailure(supabase, item, error, result.httpStatus ?? null)
+    log('warn', 'Outreach send failed', { outreach_id: item.id, attempt, next_status: status, error })
+    return { success: false, error }
   }
 }
 

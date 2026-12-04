@@ -40,28 +40,36 @@ function getEmailTemplate(type: string, data: TemplateData): { subject: string; 
   switch (type) {
     case 'welcome':
       return {
+        // Sent when the owner confirms their address (20261204000001). Their app is built on the sign-up
+        // page, or on their first dashboard visit, and starts as a draft. The steps are the dashboard's
+        // "Your first week" card (app/dashboard.js firstWeekState).
         subject: `Welcome to Royalty, ${name}!`,
-        preheader: 'Your AI-powered loyalty program is ready to launch',
+        preheader: 'Your loyalty app is ready. Three steps to your first customer.',
         html: `
           <h1 style="font-size:22px;font-weight:700;color:#18181b;margin:0 0 12px;letter-spacing:-0.3px;">Welcome to Royalty, ${name}!</h1>
-          <p style="font-size:15px;color:#52525b;line-height:1.6;margin:0 0 8px;">
-            You just joined the only loyalty platform where AI runs the program for you.
+          <p style="font-size:15px;color:#52525b;line-height:1.6;margin:0 0 16px;">
+            Your loyalty app is waiting in your dashboard. It's a draft for now, so customers can't join it yet.
           </p>
+          <p style="font-size:15px;color:#18181b;font-weight:600;line-height:1.6;margin:0 0 8px;">
+            Three steps to your first customer:
+          </p>
+          <ol style="font-size:15px;color:#52525b;line-height:1.6;margin:0 0 16px;padding-left:22px;">
+            <li style="margin:0 0 6px;"><strong style="color:#18181b;">Publish your app.</strong> Check your rewards and your business name, then publish.</li>
+            <li style="margin:0 0 6px;"><strong style="color:#18181b;">Print your QR sign</strong> and put it by the counter.</li>
+            <li style="margin:0;"><strong style="color:#18181b;">Join as your first customer</strong> to see exactly what your customers will see.</li>
+          </ol>
           <p style="font-size:15px;color:#52525b;line-height:1.6;margin:0 0 24px;">
-            Here's what happens next: describe your business, and Royal (your AI assistant) will build your loyalty program in 60 seconds. Your customers earn points, unlock rewards, and keep coming back.
+            The "Your first week" card on your dashboard walks you through each one.
           </p>
-          <div style="text-align:center;margin:0 0 24px;">
+          <div style="text-align:center;margin:0 0 8px;">
             <a href="https://royaltyapp.ai/app/dashboard.html"
                style="display:inline-block;background:#7c3aed;color:#ffffff;padding:14px 36px;
                       border-radius:10px;font-size:15px;font-weight:600;
                       text-decoration:none;box-shadow:0 2px 8px rgba(124,58,237,0.3);
                       letter-spacing:0.2px;">
-              Go to Your Dashboard
+              Open Your Dashboard
             </a>
           </div>
-          <p style="font-size:13px;color:#a1a1aa;line-height:1.5;margin:0;">
-            Questions? Just chat with Royal in your dashboard — it knows your business.
-          </p>
         `
       }
 
