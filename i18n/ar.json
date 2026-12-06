@@ -105,7 +105,8 @@
     "previewNavRewards": "المكافآت",
     "previewNavScan": "مسح",
     "previewNavProfile": "الملف",
-    "previewTitleGeneric": "هذا هو تطبيق الولاء الخاص بك"
+    "previewTitleGeneric": "هذا هو تطبيق الولاء الخاص بك",
+    "promptTooShort": "أضف بضع كلمات أخرى، مثل ما تبيعه وأين. مثال: مقهى في دبي."
   },
   "orbStatus": {
     "thinking": "أفكّر",
@@ -1468,7 +1469,10 @@
     "emailNotConfirmed": "يُرجى تأكيد بريدك الإلكتروني قبل تسجيل الدخول.",
     "linkExpiredTitle": "انتهت صلاحية هذا الرابط.",
     "linkExpiredDesc": "تعمل الروابط مرة واحدة وتنتهي صلاحيتها. أدخل بريدك الإلكتروني أعلاه وسنرسل لك رابطًا جديدًا.",
-    "confirmFailed": "فشل تأكيد البريد الإلكتروني. حاول تسجيل الدخول أو اطلب رسالة تأكيد جديدة."
+    "confirmFailed": "فشل تأكيد البريد الإلكتروني. حاول تسجيل الدخول أو اطلب رسالة تأكيد جديدة.",
+    "businessType": "ما نوع نشاطك التجاري؟",
+    "optional": "(اختياري)",
+    "businessTypePlaceholder": "مثل: مقهى، صالون حلاقة"
   },
   "supportSettings": {
     "title": "Support Settings",

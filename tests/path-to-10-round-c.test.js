@@ -166,7 +166,7 @@ describe('C3: the funnel keeps the plan', () => {
     const s = slice(src, "let pickedPlan = '';", 'window.location.href')
     expect(s).toMatch(/sessionStorage\.getItem\('royalty_plan_intent'\)/)
     expect(s).toMatch(/\['starter', 'growth', 'scale'\]\.includes\(pickedPlan\) \? '&plan=' \+ pickedPlan : ''/)
-    for (const page of ['index.html', 'pricing.html']) expect(read(page), page).toMatch(/script\.js\?v=27"/)
+    for (const page of ['index.html', 'pricing.html']) expect(read(page), page).toMatch(/script\.js\?v=28"/)
   })
   it('a draft app no longer hides the offer', () => {
     const src = read('app/plan-offer.js')

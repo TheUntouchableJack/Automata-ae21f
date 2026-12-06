@@ -222,6 +222,7 @@
             box-shadow: var(--shadow-lg);
         }
 
+        .field-optional { font-weight: 400; color: var(--color-text-secondary); }
         .auth-header { text-align: center; margin-bottom: 32px; }
         .auth-header .logo { display: inline-flex; margin-bottom: 16px; }
         .auth-header h1 { font-size: 1.5rem; margin-bottom: 8px; }
@@ -564,6 +565,13 @@
                             </div>
                         </div>
 
+                        <!-- Direct sign-ups only (the homepage path already described the business). Saved on the
+                             account as business_type: the sign-up alert shows it, get-started.html starts from it. -->
+                        <div class="form-field" id="business-type-field">
+                            <label for="business-type"><span data-i18n="auth.businessType">What kind of business do you run?</span> <span class="field-optional" data-i18n="auth.optional">(optional)</span></label>
+                            <input type="text" id="business-type" name="business_type" maxlength="80" autocomplete="off" placeholder="e.g. coffee shop, barbershop" data-i18n-placeholder="auth.businessTypePlaceholder">
+                        </div>
+
                         <div class="cf-turnstile" data-sitekey="0x4AAAAAACWKZKBFwf0yeBCo" data-callback="onTurnstileSuccess" data-error-callback="onTurnstileError" data-theme="light"></div>
                         <div class="captcha-error" id="captcha-error" style="display: none; color: var(--color-error); font-size: 13px; margin-bottom: 12px;" data-i18n="auth.captchaError">Please complete the CAPTCHA verification.</div>
 
@@ -659,6 +667,23 @@
                 from_onboarding: _params.get('onboarding') === 'true'
             }));
         } catch (e) { /* analytics must never block signup */ }
+
+        // The homepage path already described the business: no second question there.
+        try {
+            if (new URLSearchParams(window.location.search).get('onboarding') === 'true') {
+                document.getElementById('business-type-field')?.remove();
+            }
+        } catch (e) { /* the field just stays */ }
+
+        // Someone who starts typing and leaves differs from someone who leaves at a glance; the
+        // page view alone can't tell them apart (a visitor left sign-up after 1.7 s on 2026-12-06).
+        document.getElementById('signup-form')?.addEventListener('focusin', (e) => {
+            const field = e.target && e.target.id ? String(e.target.id).slice(0, 40) : null;
+            royaltyWhenAnalytics(A => A.track('signup_form_started', {
+                field,
+                from_onboarding: new URLSearchParams(window.location.search).get('onboarding') === 'true'
+            }));
+        }, { once: true });
 
         // Where this sign-up came from: the visit's attribution carried in
         // ?src= (js/analytics.js), plus the plan button and whether the visitor
@@ -865,6 +890,8 @@
                 if (source) metadata.signup_source = source;
                 const pickedPlan = pickedPlanIntent();
                 if (pickedPlan) metadata.plan_intent = pickedPlan;
+                const businessType = (document.getElementById('business-type')?.value || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+                if (businessType) metadata.business_type = businessType;
                 const { data: signUpData, error: signUpError } = await db.auth.signUp({
                     email,
                     password,

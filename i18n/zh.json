@@ -105,7 +105,8 @@
     "previewNavRewards": "奖励",
     "previewNavScan": "扫码",
     "previewNavProfile": "我的",
-    "previewTitleGeneric": "这是您的会员应用"
+    "previewTitleGeneric": "这是您的会员应用",
+    "promptTooShort": "请再多写几个字，比如您卖什么、在哪里。例如：上海的咖啡店。"
   },
   "orbStatus": {
     "thinking": "思考中",
@@ -1468,7 +1469,10 @@
     "emailNotConfirmed": "请先确认您的邮箱再登录。",
     "linkExpiredTitle": "该链接已过期。",
     "linkExpiredDesc": "链接只能使用一次，且会过期。请在上方输入邮箱，我们会发送新的链接。",
-    "confirmFailed": "邮箱确认失败。请尝试登录，或重新获取确认邮件。"
+    "confirmFailed": "邮箱确认失败。请尝试登录，或重新获取确认邮件。",
+    "businessType": "您经营什么类型的店铺？",
+    "optional": "（选填）",
+    "businessTypePlaceholder": "例如：咖啡店、理发店"
   },
   "supportSettings": {
     "title": "Support Settings",

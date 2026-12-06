@@ -105,7 +105,8 @@
     "previewNavRewards": "Premios",
     "previewNavScan": "Escanear",
     "previewNavProfile": "Perfil",
-    "previewTitleGeneric": "Aquí está tu app de fidelización"
+    "previewTitleGeneric": "Aquí está tu app de fidelización",
+    "promptTooShort": "Añade unas palabras más, como qué vendes y dónde. Por ejemplo: cafetería en Austin."
   },
   "orbStatus": {
     "thinking": "Pensando",
@@ -1468,7 +1469,10 @@
     "emailNotConfirmed": "Confirma tu correo antes de iniciar sesión.",
     "linkExpiredTitle": "Ese enlace caducó.",
     "linkExpiredDesc": "Los enlaces funcionan una sola vez y caducan. Escribe tu correo arriba y te enviaremos uno nuevo.",
-    "confirmFailed": "No se pudo confirmar el correo. Intenta iniciar sesión o solicita un nuevo correo de confirmación."
+    "confirmFailed": "No se pudo confirmar el correo. Intenta iniciar sesión o solicita un nuevo correo de confirmación.",
+    "businessType": "¿Qué tipo de negocio tienes?",
+    "optional": "(opcional)",
+    "businessTypePlaceholder": "p. ej. cafetería, barbería"
   },
   "supportSettings": {
     "title": "Support Settings",

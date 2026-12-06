@@ -105,7 +105,8 @@
     "previewNavRewards": "Recompensas",
     "previewNavScan": "Digitalizar",
     "previewNavProfile": "Perfil",
-    "previewTitleGeneric": "Aqui está a sua app de fidelização"
+    "previewTitleGeneric": "Aqui está a sua app de fidelização",
+    "promptTooShort": "Adicione mais algumas palavras, como o que você vende e onde. Por exemplo: cafeteria em Lisboa."
   },
   "orbStatus": {
     "thinking": "A pensar",
@@ -1468,7 +1469,10 @@
     "emailNotConfirmed": "Confirme seu e-mail antes de entrar.",
     "linkExpiredTitle": "Esse link expirou.",
     "linkExpiredDesc": "Os links funcionam uma vez e expiram. Digite seu e-mail acima e enviaremos um novo.",
-    "confirmFailed": "A confirmação do e-mail falhou. Tente entrar ou peça um novo e-mail de confirmação."
+    "confirmFailed": "A confirmação do e-mail falhou. Tente entrar ou peça um novo e-mail de confirmação.",
+    "businessType": "Que tipo de negócio você tem?",
+    "optional": "(opcional)",
+    "businessTypePlaceholder": "ex. cafeteria, barbearia"
   },
   "supportSettings": {
     "title": "Support Settings",

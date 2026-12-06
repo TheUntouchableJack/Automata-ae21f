@@ -55,20 +55,38 @@ Deno.serve(async (req) => {
     const first_name = esc(meta.first_name)
     const last_name = esc(meta.last_name)
     const user_id = esc(user.id)
-    // Org name and slug come from the trigger's body; they're display-only and escaped.
-    const org_name = esc(body?.org_name)
-    const org_slug = esc(body?.org_slug)
+    // The owner's org, read from the database (the trigger's body is only a fallback for display).
+    const { data: membership } = await supabase
+      .from('organization_members')
+      .select('organization_id, organizations(name, slug)')
+      .eq('user_id', userId)
+      .eq('role', 'owner')
+      .limit(1)
+      .maybeSingle()
+    const orgRow = membership?.organizations
+      ? (Array.isArray(membership.organizations) ? membership.organizations[0] : membership.organizations) as { name?: string; slug?: string }
+      : null
+    const org_id = membership?.organization_id ? String(membership.organization_id) : ''
+    const org_name = esc(orgRow?.name ?? body?.org_name)
+    const org_slug = esc(orgRow?.slug ?? body?.org_slug)
+    const business = esc(String(meta.business_type ?? '').slice(0, 120))
+    const confirmed = !!user.email_confirmed_at
     const raw_meta = meta
 
-    // Count total users for context
-    const { count: totalUsers } = await supabase
-      .from('profiles')
-      .select('*', { count: 'exact', head: true })
-
-    // Count total orgs
-    const { count: totalOrgs } = await supabase
+    // Totals without test orgs (is_internal), and this week's real sign-ups.
+    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+    const { count: realOrgs } = await supabase
       .from('organizations')
-      .select('*', { count: 'exact', head: true })
+      .select('id', { count: 'exact', head: true })
+      .eq('is_internal', false)
+    const { count: weekOrgs } = await supabase
+      .from('organizations')
+      .select('id', { count: 'exact', head: true })
+      .eq('is_internal', false)
+      .gte('created_at', weekAgo)
+    const adminUrl = /^[0-9a-f-]{36}$/i.test(org_id)
+      ? `https://royaltyapp.ai/app/admin.html?org=${org_id}`
+      : 'https://royaltyapp.ai/app/admin.html'
 
     const signupTime = new Date().toLocaleString('en-US', {
       timeZone: 'America/New_York',
@@ -82,8 +100,10 @@ Deno.serve(async (req) => {
     })
 
     // Build metadata rows from raw_user_meta_data
+    // The rows above already show these; sub is the user id again.
+    const SHOWN = ['first_name', 'last_name', 'business_type', 'email', 'email_verified', 'sub']
     const metaRows = Object.entries(raw_meta)
-      .filter(([k]) => !['first_name', 'last_name'].includes(k))
+      .filter(([k]) => !SHOWN.includes(k))
       .map(([k, v]) => `<tr><td style="padding:6px 0;color:#6b7280;width:140px;">${esc(k)}</td><td style="padding:6px 0;">${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</td></tr>`)
       .join('')
 
@@ -94,6 +114,8 @@ Deno.serve(async (req) => {
       <table style="width:100%;border-collapse:collapse;">
         <tr><td style="padding:8px 0;color:#6b7280;width:140px;font-weight:600;">Email</td><td style="padding:8px 0;"><a href="mailto:${email}" style="color:#7c3aed;">${email}</a></td></tr>
         <tr><td style="padding:8px 0;color:#6b7280;font-weight:600;">Name</td><td style="padding:8px 0;">${first_name || '—'} ${last_name || ''}</td></tr>
+        <tr><td style="padding:8px 0;color:#6b7280;font-weight:600;">Business</td><td style="padding:8px 0;">${business || '<span style="color:#9ca3af;">Not given</span>'}</td></tr>
+        <tr><td style="padding:8px 0;color:#6b7280;font-weight:600;">Confirmed</td><td style="padding:8px 0;">${confirmed ? 'Yes' : 'Not yet <span style="color:#9ca3af;">(this alert comes at sign-up, before the confirm link is clicked)</span>'}</td></tr>
         <tr><td style="padding:8px 0;color:#6b7280;font-weight:600;">User ID</td><td style="padding:8px 0;"><code style="font-size:12px;background:#f4f4f5;padding:2px 6px;border-radius:4px;">${user_id}</code></td></tr>
         <tr><td style="padding:8px 0;color:#6b7280;font-weight:600;">Organization</td><td style="padding:8px 0;">${org_name}</td></tr>
         <tr><td style="padding:8px 0;color:#6b7280;font-weight:600;">Org Slug</td><td style="padding:8px 0;"><code style="font-size:12px;background:#f4f4f5;padding:2px 6px;border-radius:4px;">${org_slug}</code></td></tr>
@@ -105,11 +127,15 @@ Deno.serve(async (req) => {
         <table style="width:100%;border-collapse:collapse;font-size:13px;">${metaRows}</table>
       </div>` : ''}
 
-      <div style="margin-top:24px;padding:16px;background:linear-gradient(135deg,#f5f3ff,#ede9fe);border-radius:12px;border:1px solid #ddd6fe;">
-        <p style="margin:0;font-size:14px;color:#5b21b6;font-weight:600;">Platform Totals</p>
+      <div style="margin-top:24px;padding:16px;background:#f5f3ff;border-radius:12px;border:1px solid #ddd6fe;">
+        <p style="margin:0;font-size:14px;color:#5b21b6;font-weight:600;">Real sign-ups (test accounts left out)</p>
         <p style="margin:8px 0 0;font-size:13px;color:#6d28d9;">
-          ${totalUsers ?? '?'} total users &nbsp;&middot;&nbsp; ${totalOrgs ?? '?'} total organizations
+          ${weekOrgs ?? '?'} in the last 7 days &nbsp;&middot;&nbsp; ${realOrgs ?? '?'} all time
         </p>
+      </div>
+
+      <div style="margin-top:20px;text-align:center;">
+        <a href="${adminUrl}" style="display:inline-block;background:#7c3aed;color:#ffffff;padding:12px 28px;border-radius:10px;font-size:14px;font-weight:600;text-decoration:none;">Open in Super Admin</a>
       </div>
     `, {
       preheader: `New signup: ${first_name || email} just joined Royalty`,

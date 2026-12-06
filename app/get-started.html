@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../styles.css?v=23">
     <link rel="stylesheet" href="../i18n/i18n.css">
     <style>
         html, body { min-height: 100vh; margin: 0; background: var(--color-bg, #f8fafc); }
@@ -72,6 +72,7 @@
                             rows="4"
                         ></textarea>
                     </div>
+                    <p class="discovery-hint" id="hero-prompt-hint" role="status" aria-live="polite" hidden data-i18n="hero.promptTooShort">Add a few more words, like what you sell and where. For example: coffee shop in Austin.</p>
 
                     <button id="analyze-business-btn" class="btn btn-primary btn-large discovery-btn">
                         <span data-i18n="hero.analyzeButton">Build My App</span>
@@ -197,7 +198,15 @@
             currentUser = await requireAuth();  // redirects to login if unauthenticated
             if (!currentUser) return;
             coldTrack('cold_page_viewed');
+            // What they typed at sign-up ("What kind of business do you run?"), as a start.
+            const promptEl = document.getElementById('hero-business-prompt');
+            const business = String(currentUser.user_metadata?.business_type || '').trim().slice(0, 120);
+            if (promptEl && business && !promptEl.value.trim()) promptEl.value = business;
         })();
+        document.getElementById('hero-business-prompt')?.addEventListener('input', () => {
+            const hint = document.getElementById('hero-prompt-hint');
+            if (hint) hint.hidden = true;
+        });
 
         function showState(stateId) {
             ['hero-prompt-state', 'hero-confirm-state'].forEach(id => {
@@ -256,12 +265,15 @@
             const promptEl = document.getElementById('hero-business-prompt');
             const prompt = promptEl?.value?.trim() || '';
 
+            const hint = document.getElementById('hero-prompt-hint');
             if (prompt.length < 10) {
                 promptEl?.focus();
                 promptEl?.classList.add('shake');
                 setTimeout(() => promptEl?.classList.remove('shake'), 500);
+                if (hint) hint.hidden = false;
                 return;
             }
+            if (hint) hint.hidden = true;
 
             const myToken = ++_analysisToken;
             const _startedAt = Date.now();

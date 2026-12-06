@@ -105,7 +105,8 @@
     "previewNavRewards": "Rewards",
     "previewNavScan": "Scan",
     "previewNavProfile": "Profile",
-    "previewTitleGeneric": "Here's your loyalty app"
+    "previewTitleGeneric": "Here's your loyalty app",
+    "promptTooShort": "Add a few more words, like what you sell and where. For example: coffee shop in Austin."
   },
   "orbStatus": {
     "thinking": "Thinking",
@@ -1826,7 +1827,10 @@
     "emailNotConfirmed": "Please confirm your email before signing in.",
     "linkExpiredTitle": "That link expired.",
     "linkExpiredDesc": "Links work once and expire after a while. Enter your email above and we'll send a new one.",
-    "confirmFailed": "Email confirmation failed. Please try signing in or request a new confirmation email."
+    "confirmFailed": "Email confirmation failed. Please try signing in or request a new confirmation email.",
+    "businessType": "What kind of business do you run?",
+    "optional": "(optional)",
+    "businessTypePlaceholder": "e.g. coffee shop, barbershop"
   },
   "analysis": {
     "badge": "AI Business Analysis",

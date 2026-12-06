@@ -105,7 +105,8 @@
     "previewNavRewards": "Récompenses",
     "previewNavScan": "Scanner",
     "previewNavProfile": "Profil",
-    "previewTitleGeneric": "Voici votre application de fidélité"
+    "previewTitleGeneric": "Voici votre application de fidélité",
+    "promptTooShort": "Ajoutez quelques mots, comme ce que vous vendez et où. Par exemple : café à Lyon."
   },
   "orbStatus": {
     "thinking": "Réflexion",
@@ -1468,7 +1469,10 @@
     "emailNotConfirmed": "Veuillez confirmer votre e-mail avant de vous connecter.",
     "linkExpiredTitle": "Ce lien a expiré.",
     "linkExpiredDesc": "Les liens ne fonctionnent qu'une fois et expirent. Saisissez votre e-mail ci-dessus et nous en enverrons un nouveau.",
-    "confirmFailed": "La confirmation de l'e-mail a échoué. Essayez de vous connecter ou demandez un nouvel e-mail de confirmation."
+    "confirmFailed": "La confirmation de l'e-mail a échoué. Essayez de vous connecter ou demandez un nouvel e-mail de confirmation.",
+    "businessType": "Quel type d'entreprise avez-vous ?",
+    "optional": "(facultatif)",
+    "businessTypePlaceholder": "ex. café, barbier"
   },
   "supportSettings": {
     "title": "Support Settings",

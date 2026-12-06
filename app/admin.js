@@ -42,6 +42,14 @@ async function initAdmin() {
     // detail / plan modals read allOrganizations).
     if (typeof AdminGrowth !== 'undefined') AdminGrowth.init();
     await loadOrganizations();
+
+    // ?org=<id> (the sign-up alert's "Open in Super Admin"): that org's detail, on the Orgs tab.
+    const linkedOrg = new URLSearchParams(window.location.search).get('org') || '';
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(linkedOrg)
+        && allOrganizations.some(org => org.id === linkedOrg)) {
+        await switchTab('orgs');
+        openOrgDetail(linkedOrg);
+    }
 }
 
 // ===== Load Organizations =====

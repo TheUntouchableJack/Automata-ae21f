@@ -1168,6 +1168,13 @@ function renderHeroPreview(extracted, prompt) {
 let _previewConfig = null;
 let _previewLatencyMs = null;
 
+// "Add a few more words" under the box, shown when Build My App is pressed with too little.
+function showPromptHint(show) {
+    const hint = document.getElementById('hero-prompt-hint');
+    if (hint) hint.hidden = !show;
+}
+document.getElementById('hero-business-prompt')?.addEventListener('input', () => showPromptHint(false));
+
 // Main analysis handler — loader, then the app preview (or the legacy confirm
 // state when the preview variant is off).
 async function handleAnalyzeBusiness() {
@@ -1178,11 +1185,14 @@ async function handleAnalyzeBusiness() {
         promptEl?.focus();
         promptEl?.classList.add('shake');
         setTimeout(() => promptEl?.classList.remove('shake'), 500);
+        // The shake alone said nothing: a visitor on 2026-12-06 took four minutes to get past it.
+        showPromptHint(true);
         // People bouncing off this validation look identical to people who never
         // engaged at all, unless we say so.
         window.Analytics?.track('hero_analyze_rejected', { reason: 'too_short', length: prompt.length });
         return;
     }
+    showPromptHint(false);
 
     window.Analytics?.track('hero_analyze_clicked', { prompt_length: prompt.length });
 

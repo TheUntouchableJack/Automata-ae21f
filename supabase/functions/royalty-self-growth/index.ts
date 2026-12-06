@@ -17,6 +17,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { checkMilestones } from '../_shared/milestone-checker.ts'
 import { computeChurnScores } from '../_shared/churn-scorer.ts'
+import { processDripSequences } from '../_shared/drip-processor.ts'
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!
@@ -802,256 +803,9 @@ async function logPausedBriefing(
 }
 
 // ============================================================================
-// ONBOARDING SEQUENCE PROCESSOR
+// ONBOARDING SEQUENCE PROCESSOR: ../_shared/drip-processor.ts (tested with a fake client)
 // ============================================================================
 
-interface SequenceStep {
-  step: number
-  template_key: string
-  delay_hours: number
-  skip_condition: string | null
-}
-
-async function processOnboardingSequences(supabase: SupabaseClient, isPaused: boolean): Promise<number> {
-  let emailsSent = 0
-
-  // Get active sequences from automation_sequences (renamed from smb_email_sequences)
-  const { data: sequences } = await supabase
-    .from('automation_sequences')
-    .select('sequence_key, steps')
-    .eq('is_active', true)
-
-  if (!sequences || sequences.length === 0) return 0
-
-  for (const seq of sequences) {
-    // Try to get step definitions from automation_definitions first (unified system)
-    const { data: defSteps } = await supabase
-      .from('automation_definitions')
-      .select('sequence_step, template_key, delay_minutes, target_filter, is_enabled')
-      .eq('sequence_key', seq.sequence_key)
-      .not('sequence_step', 'is', null)
-      .order('sequence_step')
-
-    // Build steps from automation_definitions if available, otherwise fall back to sequence JSON
-    let steps: SequenceStep[]
-    if (defSteps && defSteps.length > 0) {
-      steps = defSteps.map(d => ({
-        step: d.sequence_step,
-        template_key: d.template_key,
-        delay_hours: Math.round((d.delay_minutes || 0) / 60) || ((d.target_filter as Record<string, unknown>)?.delay_hours as number) || 0,
-        skip_condition: (d.target_filter as Record<string, unknown>)?.skip_condition as string || null,
-      }))
-    } else {
-      steps = seq.steps as SequenceStep[]
-    }
-
-    // Get orgs enrolled in this sequence that haven't completed it
-    // Claim unclaimed states to prevent duplicate processing from concurrent runs
-    const claimId = INSTANCE_ID
-    await supabase
-      .from('automation_sequence_state')
-      .update({ processing_instance: claimId, processing_started_at: new Date().toISOString() })
-      .eq('sequence_key', seq.sequence_key)
-      .is('completed_at', null)
-      .is('processing_instance', null)
-      .limit(50)
-
-    const { data: states } = await supabase
-      .from('automation_sequence_state')
-      .select('id, organization_id, current_step, started_at, last_sent_at')
-      .eq('sequence_key', seq.sequence_key)
-      .eq('processing_instance', claimId)
-      .is('completed_at', null)
-      .limit(50)
-
-    if (!states || states.length === 0) continue
-
-    for (const state of states) {
-      const nextStepNum = state.current_step + 1
-      const nextStep = steps.find(s => s.step === nextStepNum)
-
-      if (!nextStep) {
-        // Sequence complete — release claim
-        await supabase.from('automation_sequence_state')
-          .update({ completed_at: new Date().toISOString(), processing_instance: null, processing_started_at: null })
-          .eq('id', state.id)
-        continue
-      }
-
-      // Check if enough time has passed since sequence started
-      const startedAt = new Date(state.started_at)
-      const hoursElapsed = (Date.now() - startedAt.getTime()) / (1000 * 60 * 60)
-      if (hoursElapsed < nextStep.delay_hours) continue
-
-      // Rate limit: max 1 email per org per day
-      if (state.last_sent_at) {
-        const lastSent = new Date(state.last_sent_at)
-        const hoursSinceLast = (Date.now() - lastSent.getTime()) / (1000 * 60 * 60)
-        if (hoursSinceLast < 20) continue  // ~20h buffer
-      }
-
-      // Get org owner details
-      const { data: membership } = await supabase
-        .from('organization_members')
-        .select('user_id, profiles(email, first_name)')
-        .eq('organization_id', state.organization_id)
-        .eq('role', 'owner')
-        .single()
-
-      if (!membership?.profiles) continue
-
-      const profile = Array.isArray(membership.profiles) ? membership.profiles[0] : membership.profiles
-      const ownerEmail = (profile as { email: string }).email
-      const firstName = (profile as { first_name: string | null }).first_name || ''
-
-      // Check skip condition
-      let shouldSkip = false
-      if (nextStep.skip_condition) {
-        shouldSkip = await checkSkipCondition(supabase, state.organization_id, nextStep.skip_condition)
-      }
-
-      if (shouldSkip) {
-        // Skip this step, advance to next
-        log('info', `Skipping onboarding step ${nextStepNum} for org ${state.organization_id}: ${nextStep.skip_condition}`)
-        await supabase.from('automation_sequence_state')
-          .update({
-            current_step: nextStepNum,
-            processing_instance: null, processing_started_at: null
-          })
-          .eq('id', state.id)
-
-        // Append to skipped_steps array
-        await supabase.rpc('array_append_int', {
-          p_table: 'automation_sequence_state',
-          p_id: state.id,
-          p_column: 'skipped_steps',
-          p_value: nextStepNum
-        }).then(() => {}).catch(() => {
-          // Fallback: just update current_step if RPC doesn't exist
-        })
-
-        continue
-      }
-
-      if (isPaused) {
-        await supabase.from('self_growth_log').insert({
-          action_type: 'sequence_step_planned',
-          description: `Would send onboarding step ${nextStepNum} (${nextStep.template_key}) to ${ownerEmail}`,
-          status: 'pending_approval',
-          metadata: { org_id: state.organization_id, step: nextStepNum, template: nextStep.template_key }
-        })
-        continue
-      }
-
-      // Send the email via smb-lifecycle-email
-      const fnUrl = Deno.env.get('SUPABASE_URL')!
-      const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-
-      try {
-        const response = await fetch(`${fnUrl}/functions/v1/smb-lifecycle-email`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${serviceKey}`,
-          },
-          body: JSON.stringify({
-            type: nextStep.template_key,
-            email: ownerEmail,
-            first_name: firstName,
-            user_id: membership.user_id,
-          }),
-        })
-
-        const result = await response.json()
-
-        if (result.success && !result.skipped) {
-          // Advance step
-          await supabase.from('automation_sequence_state')
-            .update({
-              current_step: nextStepNum,
-              last_sent_at: new Date().toISOString(),
-              processing_instance: null, processing_started_at: null
-            })
-            .eq('id', state.id)
-
-          emailsSent++
-          log('info', `Sent onboarding step ${nextStepNum} to ${ownerEmail}`, { template: nextStep.template_key })
-        } else if (result.skipped) {
-          log('info', `Onboarding step ${nextStepNum} skipped for ${ownerEmail}: ${result.reason}`)
-          await supabase.from('automation_sequence_state')
-            .update({ current_step: nextStepNum, processing_instance: null, processing_started_at: null })
-            .eq('id', state.id)
-        }
-      } catch (err) {
-        log('error', `Failed to send onboarding step ${nextStepNum}`, { error: String(err), org: state.organization_id })
-        // Release claim on error so it retries next run
-        await supabase.from('automation_sequence_state')
-          .update({ processing_instance: null, processing_started_at: null })
-          .eq('id', state.id)
-      }
-    }
-  }
-
-  return emailsSent
-}
-
-async function checkSkipCondition(supabase: SupabaseClient, orgId: string, condition: string): Promise<boolean> {
-  switch (condition) {
-    case 'has_customer_app': {
-      const { count } = await supabase
-        .from('customer_apps')
-        .select('id', { count: 'exact', head: true })
-        .eq('organization_id', orgId)
-      return (count || 0) > 0
-    }
-    case 'has_used_ai': {
-      const { count } = await supabase
-        .from('ai_prompts')
-        .select('id', { count: 'exact', head: true })
-        .eq('organization_id', orgId)
-      return (count || 0) > 0
-    }
-    case 'has_customers': {
-      // Check if any customer app has members
-      const { data: apps } = await supabase
-        .from('customer_apps')
-        .select('id')
-        .eq('organization_id', orgId)
-        .limit(1)
-      if (!apps || apps.length === 0) return false
-      const { count } = await supabase
-        .from('app_members')
-        .select('id', { count: 'exact', head: true })
-        .eq('app_id', apps[0].id)
-        .is('deleted_at', null)
-      return (count || 0) > 0
-    }
-    case 'has_ten_members': {
-      const { data: apps } = await supabase
-        .from('customer_apps')
-        .select('id')
-        .eq('organization_id', orgId)
-        .limit(1)
-      if (!apps || apps.length === 0) return false
-      const { count } = await supabase
-        .from('app_members')
-        .select('id', { count: 'exact', head: true })
-        .eq('app_id', apps[0].id)
-        .is('deleted_at', null)
-      return (count || 0) >= 10
-    }
-    case 'has_resubscribed': {
-      const { data: org } = await supabase
-        .from('organizations')
-        .select('subscription_status')
-        .eq('id', orgId)
-        .single()
-      return org?.subscription_status === 'active'
-    }
-    default:
-      return false
-  }
-}
 
 // Churn scoring + milestone checker extracted to shared modules:
 // - ../_ shared/churn-scorer.ts
@@ -1164,7 +918,9 @@ Deno.serve(async (req: Request) => {
   // ── STEP 5b: Onboarding sequences ───────────────────────────────────────
   let onboardingEmailsSent = 0
   try {
-    onboardingEmailsSent = await processOnboardingSequences(supabase, isPaused)
+    onboardingEmailsSent = await processDripSequences(supabase, {
+      isPaused, instanceId: INSTANCE_ID, supabaseUrl, serviceKey: supabaseServiceKey, log,
+    })
     if (onboardingEmailsSent > 0) {
       log('info', `Onboarding sequences: ${onboardingEmailsSent} emails sent`)
     }

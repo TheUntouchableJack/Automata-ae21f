@@ -74,28 +74,56 @@ function getEmailTemplate(type: string, data: TemplateData): { subject: string; 
       }
 
     case 'onboarding_create_app':
+      // Day 1, owners with no app yet (royalty-self-growth onboarding step 2). The dashboard builds the
+      // app on the first visit, so the button goes there.
       return {
         subject: `${name}, your loyalty app is one click away`,
-        preheader: 'Create your branded loyalty program in 60 seconds',
+        preheader: 'Open your dashboard and your loyalty app is built for you.',
         html: `
           <h1 style="font-size:22px;font-weight:700;color:#18181b;margin:0 0 12px;letter-spacing:-0.3px;">Ready to launch your loyalty program?</h1>
           <p style="font-size:15px;color:#52525b;line-height:1.6;margin:0 0 8px;">
-            Hey ${name} — most owners create their loyalty app within the first day. Here's how simple it is:
+            Hey ${name}, your Royalty account is set up. Here's what happens when you open your dashboard:
           </p>
           <ol style="font-size:15px;color:#52525b;line-height:1.8;margin:0 0 24px;padding-left:20px;">
-            <li>Open the App Builder</li>
-            <li>Describe your business in a sentence</li>
-            <li>Royal creates your branded loyalty program — rewards, tiers, and all</li>
+            <li>Your loyalty app is built for you, with rewards and tiers ready to edit</li>
+            <li>You check the rewards and your business name</li>
+            <li>You publish it, and customers join by scanning your QR code</li>
           </ol>
           <p style="font-size:15px;color:#52525b;line-height:1.6;margin:0 0 24px;">
-            It takes about 60 seconds. Your customers get a QR code to start earning points immediately.
+            It takes a few minutes, and it's free to start.
           </p>
           <div style="text-align:center;margin:0 0 24px;">
-            <a href="https://royaltyapp.ai/app/apps.html"
+            <a href="https://royaltyapp.ai/app/dashboard.html"
                style="display:inline-block;background:#7c3aed;color:#ffffff;padding:14px 36px;
                       border-radius:10px;font-size:15px;font-weight:600;
                       text-decoration:none;box-shadow:0 2px 8px rgba(124,58,237,0.3);">
-              Create Your Loyalty App
+              Open Your Dashboard
+            </a>
+          </div>
+        `
+      }
+
+    case 'onboarding_publish':
+      // Day 3, owners whose app is still a draft (royalty-self-growth onboarding step 3, 20261206000001).
+      return {
+        subject: `${name}, your loyalty app is one step from live`,
+        preheader: "It's built. Publish it and customers can start joining.",
+        html: `
+          <h1 style="font-size:22px;font-weight:700;color:#18181b;margin:0 0 12px;letter-spacing:-0.3px;">Your loyalty app is one step from live</h1>
+          <p style="font-size:15px;color:#52525b;line-height:1.6;margin:0 0 16px;">
+            Hey ${name}, your loyalty app is built but still a draft, so customers can't join it yet.
+          </p>
+          <ol style="font-size:15px;color:#52525b;line-height:1.8;margin:0 0 24px;padding-left:20px;">
+            <li>Open your dashboard and check your rewards and business name</li>
+            <li>Press Publish</li>
+            <li>Print your QR sign and put it by the counter</li>
+          </ol>
+          <div style="text-align:center;margin:0 0 24px;">
+            <a href="https://royaltyapp.ai/app/dashboard.html"
+               style="display:inline-block;background:#7c3aed;color:#ffffff;padding:14px 36px;
+                      border-radius:10px;font-size:15px;font-weight:600;
+                      text-decoration:none;box-shadow:0 2px 8px rgba(124,58,237,0.3);">
+              Publish My App
             </a>
           </div>
         `

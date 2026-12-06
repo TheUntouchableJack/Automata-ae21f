@@ -105,7 +105,8 @@
     "previewNavRewards": "Premi",
     "previewNavScan": "Scansiona",
     "previewNavProfile": "Profilo",
-    "previewTitleGeneric": "Ecco la tua app fedeltà"
+    "previewTitleGeneric": "Ecco la tua app fedeltà",
+    "promptTooShort": "Aggiungi qualche parola, come cosa vendi e dove. Per esempio: caffetteria a Milano."
   },
   "orbStatus": {
     "thinking": "Sto pensando",
@@ -1468,7 +1469,10 @@
     "emailNotConfirmed": "Conferma la tua email prima di accedere.",
     "linkExpiredTitle": "Quel link è scaduto.",
     "linkExpiredDesc": "I link funzionano una sola volta e scadono. Inserisci la tua email qui sopra e te ne invieremo uno nuovo.",
-    "confirmFailed": "Conferma email non riuscita. Prova ad accedere o richiedi una nuova email di conferma."
+    "confirmFailed": "Conferma email non riuscita. Prova ad accedere o richiedi una nuova email di conferma.",
+    "businessType": "Che tipo di attività gestisci?",
+    "optional": "(facoltativo)",
+    "businessTypePlaceholder": "es. caffetteria, barbiere"
   },
   "supportSettings": {
     "title": "Support Settings",

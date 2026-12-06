@@ -105,7 +105,8 @@
     "previewNavRewards": "Prämien",
     "previewNavScan": "Scannen",
     "previewNavProfile": "Profil",
-    "previewTitleGeneric": "Hier ist Ihre Treue-App"
+    "previewTitleGeneric": "Hier ist Ihre Treue-App",
+    "promptTooShort": "Ergänzen Sie ein paar Worte, etwa was Sie verkaufen und wo. Zum Beispiel: Café in Berlin."
   },
   "orbStatus": {
     "thinking": "Denke nach",
@@ -1468,7 +1469,10 @@
     "emailNotConfirmed": "Bitte bestätigen Sie Ihre E-Mail-Adresse, bevor Sie sich anmelden.",
     "linkExpiredTitle": "Dieser Link ist abgelaufen.",
     "linkExpiredDesc": "Links funktionieren nur einmal und laufen ab. Geben Sie oben Ihre E-Mail-Adresse ein, und wir senden Ihnen einen neuen.",
-    "confirmFailed": "Die E-Mail-Bestätigung ist fehlgeschlagen. Melden Sie sich an oder fordern Sie eine neue Bestätigungs-E-Mail an."
+    "confirmFailed": "Die E-Mail-Bestätigung ist fehlgeschlagen. Melden Sie sich an oder fordern Sie eine neue Bestätigungs-E-Mail an.",
+    "businessType": "Was für ein Geschäft führen Sie?",
+    "optional": "(optional)",
+    "businessTypePlaceholder": "z. B. Café, Barbershop"
   },
   "supportSettings": {
     "title": "Support Settings",

@@ -2767,6 +2767,15 @@ blockquote {
     gap: 6px;
 }
 
+/* Under the "Describe your business" box: says why Build My App did nothing (too short). */
+.discovery-hint {
+    margin: 8px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--color-primary);
+}
+.discovery-hint[hidden] { display: none; }
+
 .discovery-field label {
     font-size: 13px;
     font-weight: 500;
