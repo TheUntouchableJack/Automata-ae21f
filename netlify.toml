@@ -426,6 +426,32 @@
   to = "/loyalty-program/nail-salon.html"
   status = 200
 
+[[redirects]]
+  from = "/loyalty-program/hair-salon"
+  to = "/loyalty-program/hair-salon.html"
+  status = 200
+
+[[redirects]]
+  from = "/loyalty-program/bakery"
+  to = "/loyalty-program/bakery.html"
+  status = 200
+
+[[redirects]]
+  from = "/loyalty-program/car-wash"
+  to = "/loyalty-program/car-wash.html"
+  status = 200
+
+# Search pages at the root (2026-12-09), same clean-URL rule as the industry pages.
+[[redirects]]
+  from = "/digital-punch-card"
+  to = "/digital-punch-card.html"
+  status = 200
+
+[[redirects]]
+  from = "/how-to-make-a-loyalty-app"
+  to = "/how-to-make-a-loyalty-app.html"
+  status = 200
+
 # Clean URLs for legal/contact pages
 [[redirects]]
   from = "/contact"

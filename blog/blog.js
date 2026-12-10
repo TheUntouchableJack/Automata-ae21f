@@ -398,7 +398,8 @@ async function loadPost(slug) {
         postContent.style.display = 'block';
 
         // Update page metadata
-        document.title = `${post.meta_title || post.title} - Royalty Blog`;
+        // Same as prerender-blog.mjs stripBrand: no "| Royalty - Royalty Blog".
+        document.title = `${String(post.meta_title || post.title || '').replace(/\s*[|\-\u2013\u2014]\s*Royalty\s*$/i, '')} - Royalty Blog`;
         updateMetaTags(post);
         injectSchemaMarkup(post);
 

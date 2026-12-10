@@ -39,6 +39,12 @@ const staticPages = [
   { loc: '/loyalty-program/coffee-shop', changefreq: 'monthly', priority: '0.8' },
   { loc: '/loyalty-program/barbershop', changefreq: 'monthly', priority: '0.8' },
   { loc: '/loyalty-program/nail-salon', changefreq: 'monthly', priority: '0.8' },
+  // Search content round 2 (2026-12-09).
+  { loc: '/loyalty-program/hair-salon', changefreq: 'monthly', priority: '0.8' },
+  { loc: '/loyalty-program/bakery', changefreq: 'monthly', priority: '0.8' },
+  { loc: '/loyalty-program/car-wash', changefreq: 'monthly', priority: '0.8' },
+  { loc: '/digital-punch-card', changefreq: 'monthly', priority: '0.8' },
+  { loc: '/how-to-make-a-loyalty-app', changefreq: 'monthly', priority: '0.8' },
 ];
 
 async function fetchPublishedPosts() {

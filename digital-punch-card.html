@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Digital punch card page (search content round 2, 2026-12-09). Same shell and CSS as the
+         /loyalty-program/ pages; docs/templates/loyalty-program-page.md has the head rules. Free-plan
+         numbers come from app/plan-limits.js. Royalty does not link payment cards: never claim it. -->
+    <title>Free Digital Punch Card With QR Code Check-In (No App)</title>
+    <meta name="description" content="A digital punch card customers join by scanning a QR code at the counter. No app to download, no password, free for up to 250 customers.">
+    <link rel="canonical" href="https://royaltyapp.ai/digital-punch-card">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://royaltyapp.ai/digital-punch-card">
+    <meta property="og:title" content="Free Digital Punch Card With QR Code Check-In (No App)">
+    <meta property="og:description" content="Customers scan a QR code at the counter and their punch card opens in the browser: no app, no password, free for your first 250 customers.">
+    <meta property="og:image" content="https://royaltyapp.ai/og-image.png">
+    <meta property="og:site_name" content="Royalty">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Free Digital Punch Card With QR Code Check-In (No App)">
+    <meta name="twitter:description" content="Customers scan a QR code at the counter and their punch card opens in the browser: no app, no password, free for your first 250 customers.">
+    <meta name="twitter:image" content="https://royaltyapp.ai/og-image.png">
+
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "url": "https://royaltyapp.ai/digital-punch-card",
+    "mainEntity": [
+        {
+            "@type": "Question",
+            "name": "Is there a loyalty program where customers just scan a QR code at the counter?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. With Royalty, customers scan a QR code at your counter with their phone camera and your loyalty card opens in the browser. They join once with a first name and email, then the same scan checks them in on every visit. Nothing is downloaded from an app store."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "Which loyalty programs can customers join without creating a password?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Royalty signs customers in with a one-time code instead of a password. They type their email, we send a 6-digit code, and they are in. If they change phones or clear their browser, they get a new code the same way."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "Is there a free digital punch card for small businesses?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Royalty’s free plan runs a digital punch card for up to 250 customers, with 50 emails a month for win-back messages and no card needed to sign up. Text messages and larger customer lists are on the paid plans, which start at $19.99 a month."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "Does it link to customers’ payment cards or my POS?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. Royalty doesn’t link to payment cards or read your till, so it doesn’t know what someone spent. It counts visits from the QR scan, which works the same whether the customer pays by card, phone or cash."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "Can customers keep the card on their home screen?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. The card opens in the browser, and customers can add it to their home screen so it sits with their other apps. That is optional: most people simply scan the code at the counter each time."
+            }
+        }
+    ]
+}
+    </script>
+
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+        {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://royaltyapp.ai/"
+        },
+        {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Digital punch card",
+            "item": "https://royaltyapp.ai/digital-punch-card"
+        }
+    ]
+}
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css?v=21">
+    <link rel="stylesheet" href="/i18n/i18n.css">
+    <link rel="stylesheet" href="/loyalty-program/industry.css?v=3">
+
+    <!-- Analytics: PostHog via the first-party /ingest proxy (netlify.toml).
+         Cookieless on public pages, so there is no consent banner. See js/analytics.js. -->
+    <script src="/js/analytics-config.js?v=1" defer></script>
+    <script src="/js/notrack.js?v=1" defer></script>
+    <script src="/js/analytics.js?v=2" defer></script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container nav-container">
+            <a href="/" class="logo">
+                <img src="/logo.svg" alt="Royalty" class="logo-icon">
+                <span class="logo-text">Royalty</span>
+            </a>
+            <div class="nav-links">
+                <a href="/#features" data-i18n="nav.features">Features</a>
+                <a href="/pricing.html" data-i18n="nav.pricing">Pricing</a>
+                <a href="/estimate.html" data-i18n="nav.customBuilds">Custom Apps</a>
+                <a href="/roadmap" data-i18n="nav.roadmap">Roadmap</a>
+                <a href="/blog/" data-i18n="nav.blog">Blog</a>
+            </div>
+            <div class="nav-cta">
+                <a href="/app/login.html" class="btn btn-secondary" data-i18n="nav.login">Log In</a>
+                <a href="/#cta" class="btn btn-primary" data-i18n="nav.joinWaitlist">Get Started</a>
+                <!-- Language Selector -->
+                <div class="lang-selector">
+                    <button class="lang-selector-btn" type="button" aria-label="Change language">
+                        <span class="lang-selector-current">EN</span>
+                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                            <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <div class="lang-dropdown">
+                        <a href="#" class="lang-option active" data-lang="en">EN</a>
+                        <a href="#" class="lang-option" data-lang="es">ES</a>
+                        <a href="#" class="lang-option" data-lang="fr">FR</a>
+                        <a href="#" class="lang-option" data-lang="de">DE</a>
+                        <a href="#" class="lang-option" data-lang="it">IT</a>
+                        <a href="#" class="lang-option" data-lang="pt">PT</a>
+                        <a href="#" class="lang-option" data-lang="zh">ZH</a>
+                        <a href="#" class="lang-option" data-lang="ar">AR</a>
+                    </div>
+                </div>
+            </div>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Mobile Menu Drawer -->
+    <div class="mobile-menu-overlay" id="mobile-menu-overlay" aria-hidden="true"></div>
+    <div class="mobile-menu-drawer" id="mobile-menu-drawer" role="dialog" aria-modal="true" aria-label="Navigation menu" aria-hidden="true">
+        <div class="mobile-menu-header">
+            <a href="/" class="logo">
+                <img src="/logo.svg" alt="Royalty" class="logo-icon">
+                <span class="logo-text">Royalty</span>
+            </a>
+            <button class="mobile-menu-close" aria-label="Close menu">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </div>
+        <nav class="mobile-menu-nav">
+            <a href="/" class="mobile-menu-link" data-i18n="nav.home">Home</a>
+            <a href="/#features" class="mobile-menu-link" data-i18n="nav.features">Features</a>
+            <a href="/pricing.html" class="mobile-menu-link" data-i18n="nav.pricing">Pricing</a>
+            <a href="/estimate.html" class="mobile-menu-link" data-i18n="nav.customBuilds">Custom Apps</a>
+            <a href="/blog/" class="mobile-menu-link" data-i18n="nav.blog">Blog</a>
+        </nav>
+        <div class="mobile-menu-cta">
+            <a href="/app/login.html" class="btn btn-secondary btn-block" data-i18n="nav.login">Log In</a>
+            <a href="/#cta" class="btn btn-primary btn-block" data-i18n="nav.joinWaitlist">Get Started</a>
+        </div>
+        <div class="mobile-menu-footer">
+            <div class="lang-selector mobile-lang-selector">
+                <button class="lang-selector-btn" type="button" aria-label="Change language">
+                    <span class="lang-selector-current">EN</span>
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                        <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+                <div class="lang-dropdown">
+                    <a href="#" class="lang-option active" data-lang="en">EN</a>
+                    <a href="#" class="lang-option" data-lang="es">ES</a>
+                    <a href="#" class="lang-option" data-lang="fr">FR</a>
+                    <a href="#" class="lang-option" data-lang="de">DE</a>
+                    <a href="#" class="lang-option" data-lang="it">IT</a>
+                    <a href="#" class="lang-option" data-lang="pt">PT</a>
+                    <a href="#" class="lang-option" data-lang="zh">ZH</a>
+                    <a href="#" class="lang-option" data-lang="ar">AR</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="industry">
+        <div class="container">
+            <article class="industry-inner">
+                <nav class="industry-crumbs" aria-label="Breadcrumb">
+                    <ol>
+                        <li><a href="/">Home</a></li>
+                        <li aria-current="page">Digital punch card</li>
+                    </ol>
+                </nav>
+
+                <h1>A digital punch card your customers scan at the counter</h1>
+
+                <p class="industry-answer">
+                    A digital punch card replaces the paper card with a QR code. Customers scan it with their phone camera at the counter, and your card opens in the browser: <strong>no app to download</strong> and <strong>no password</strong>, just a first name, an email and a one-time code the first time. Every visit counts toward the next reward, rewards unlock on their own, and Royalty is <strong>free for up to 250 customers</strong>.
+                </p>
+
+                <!-- The generator, pre-filled. A plain GET form so it works without
+                     JavaScript: the homepage reads ?prompt= into the hero textarea
+                     (script.js, HERO_URL_PROMPT) and ?from= attributes the visit. -->
+                <section class="industry-build" id="build" aria-labelledby="build-heading">
+                    <h2 id="build-heading">Build your digital punch card</h2>
+                    <p>Royalty builds the whole program, with rewards, tiers and the follow-up messages, from one description. You see the finished app before you sign up.</p>
+                    <form class="industry-generator" action="/" method="get" data-industry="digital-punch-card">
+                        <label for="industry-prompt">Describe your business</label>
+                        <textarea id="industry-prompt" name="prompt" rows="4" maxlength="500">I run a small sandwich shop called Corner Deli. Most customers come in at lunch a few times a week, and I want to replace our paper punch cards with something on their phones.</textarea>
+                        <input type="hidden" name="from" value="digital-punch-card">
+                        <p class="industry-build-hint">Change the name and details to yours, or keep the example to see how it works.</p>
+                        <button type="submit" class="btn btn-primary btn-large">Build my loyalty app, free</button>
+                    </form>
+                </section>
+
+                <h2>How it works, from the customer’s side</h2>
+                <ol class="industry-list">
+                    <li><strong>You put up one QR code.</strong> Royalty makes it with your program. Tape it by the register or on the counter, where people stand while they pay.</li>
+                    <li><strong>A customer scans it with their phone camera.</strong> Your punch card opens in the browser. The first time, they type their first name and email and enter the 6-digit code we email them. There is no password to invent and nothing to install.</li>
+                    <li><strong>Every visit counts.</strong> Scanning the same code on later visits checks them in, once a day, and adds points toward the next reward. The card shows how close it is.</li>
+                    <li><strong>Rewards unlock on their own.</strong> When they have enough points, the customer taps the reward and shows the code it gives them. Your staff confirm it on the Counter page, so each reward is given once.</li>
+                    <li><strong>Lapsed customers hear from you.</strong> Royalty emails a win-back offer to customers who stop coming in, and can send a birthday reward if you collect birthdays.</li>
+                </ol>
+
+                <h2>What the free plan includes</h2>
+                <p>The free plan covers <strong>up to 250 customers</strong> and <strong>50 emails a month</strong>, which is what the automatic win-back messages use. Text messages aren’t included. When you outgrow it, the Starter plan is $19.99 a month for 500 customers and adds text messages; <a href="/pricing.html">the pricing page</a> has every plan.</p>
+
+                <h2>Why switch from paper</h2>
+                <ul class="industry-list">
+                    <li><strong>It is never left at home.</strong> The card lives on the phone the customer already carries, not in a coat pocket or the washing machine.</li>
+                    <li><strong>You can see your regulars.</strong> A paper card tells you nothing. A digital one shows who came in, how often, and who has stopped.</li>
+                    <li><strong>It can bring people back.</strong> Paper can’t send a message. This card emails a win-back offer when someone has been away too long.</li>
+                    <li><strong>The honest limit:</strong> it counts visits, not what people spend, and it sits beside your till rather than inside it.</li>
+                </ul>
+                <p>Already have a stack of paper cards in customers’ wallets? <a href="/blog/switching-from-paper-punch-cards-to-digital-loyalty">Switching from paper punch cards to digital loyalty</a> covers honoring the old stamps and running both during the changeover. For how this compares with other ways to run a program without an app, read <a href="/blog/best-loyalty-program-without-app-download">the best loyalty program without an app download</a>.</p>
+
+                <section class="industry-faq" aria-labelledby="faq-heading">
+                    <h2 id="faq-heading">Questions people ask</h2>
+                    <h3>Is there a loyalty program where customers just scan a QR code at the counter?</h3>
+                    <p>Yes. With Royalty, customers scan a QR code at your counter with their phone camera and your loyalty card opens in the browser. They join once with a first name and email, then the same scan checks them in on every visit. Nothing is downloaded from an app store.</p>
+                    <h3>Which loyalty programs can customers join without creating a password?</h3>
+                    <p>Royalty signs customers in with a one-time code instead of a password. They type their email, we send a 6-digit code, and they are in. If they change phones or clear their browser, they get a new code the same way.</p>
+                    <h3>Is there a free digital punch card for small businesses?</h3>
+                    <p>Royalty’s free plan runs a digital punch card for up to 250 customers, with 50 emails a month for win-back messages and no card needed to sign up. Text messages and larger customer lists are on the paid plans, which start at $19.99 a month.</p>
+                    <h3>Does it link to customers’ payment cards or my POS?</h3>
+                    <p>No. Royalty doesn’t link to payment cards or read your till, so it doesn’t know what someone spent. It counts visits from the QR scan, which works the same whether the customer pays by card, phone or cash.</p>
+                    <h3>Can customers keep the card on their home screen?</h3>
+                    <p>Yes. The card opens in the browser, and customers can add it to their home screen so it sits with their other apps. That is optional: most people simply scan the code at the counter each time.</p>
+                </section>
+
+                <p class="industry-end-cta">
+                    <a href="#build" class="btn btn-primary btn-large">Build my loyalty app, free</a>
+                </p>
+
+                <section class="industry-more" aria-labelledby="more-heading">
+                    <h2 id="more-heading">Punch card ideas by business</h2>
+                    <ul>
+                    <li><a href="/loyalty-program/coffee-shop">Coffee shop loyalty program ideas</a></li>
+                    <li><a href="/loyalty-program/barbershop">Barbershop loyalty program ideas</a></li>
+                    <li><a href="/loyalty-program/nail-salon">Nail salon loyalty program ideas</a></li>
+                    <li><a href="/loyalty-program/hair-salon">Hair salon loyalty program ideas</a></li>
+                    <li><a href="/loyalty-program/bakery">Bakery loyalty program ideas</a></li>
+                    <li><a href="/loyalty-program/car-wash">Car wash loyalty program ideas</a></li>
+                    </ul>
+                    <p>Want the bigger picture first? Read <a href="/how-to-make-a-loyalty-app">how to make a loyalty app for your business</a>, see <a href="/automations/">the automations that run it</a>, or check <a href="/pricing.html">what it costs</a>.</p>
+                </section>
+            </article>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <a href="/" class="logo">
+                        <img src="/logo.svg" alt="Royalty" class="logo-icon">
+                        <span class="logo-text">Royalty</span>
+                    </a>
+                    <p data-i18n="footer.tagline">AI that builds and runs your loyalty program.</p>
+                </div>
+                <div class="footer-links">
+                    <div class="footer-column">
+                        <h4 data-i18n="footer.product">Product</h4>
+                        <a href="/#features" data-i18n="footer.features">Features</a>
+                        <a href="/pricing.html" data-i18n="nav.pricing">Pricing</a>
+                    </div>
+                    <div class="footer-column">
+                        <h4 data-i18n="footer.company">Company</h4>
+                        <a href="/about.html" data-i18n="footer.about">About</a>
+                        <a href="/blog/" data-i18n="nav.blog">Blog</a>
+                        <a href="/contact" data-i18n="footer.contact">Contact</a>
+                    </div>
+                    <div class="footer-column">
+                        <h4 data-i18n="footer.legal">Legal</h4>
+                        <a href="/privacy" data-i18n="footer.privacy">Privacy</a>
+                        <a href="/terms" data-i18n="footer.terms">Terms</a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p data-i18n="footer.copyright">&copy; 2026 Royalty. All rights reserved.</p>
+                <!-- Footer Language Selector -->
+                <div class="lang-selector compact">
+                    <button class="lang-selector-btn" type="button" aria-label="Change language">
+                        <span class="lang-selector-current">EN</span>
+                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                            <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <div class="lang-dropdown">
+                        <a href="#" class="lang-option active" data-lang="en">EN</a>
+                        <a href="#" class="lang-option" data-lang="es">ES</a>
+                        <a href="#" class="lang-option" data-lang="fr">FR</a>
+                        <a href="#" class="lang-option" data-lang="de">DE</a>
+                        <a href="#" class="lang-option" data-lang="it">IT</a>
+                        <a href="#" class="lang-option" data-lang="pt">PT</a>
+                        <a href="#" class="lang-option" data-lang="zh">ZH</a>
+                        <a href="#" class="lang-option" data-lang="ar">AR</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Best-effort click event; the reliable signal is ?from= on the homepage
+        // pageview and its hero_prompt_prefilled event, since this page unloads
+        // straight away.
+        document.querySelector('.industry-generator')?.addEventListener('submit', function () {
+            window.Analytics?.track('industry_page_cta', { industry: this.dataset.industry });
+        });
+    </script>
+    <script src="/i18n/i18n.js?v=14"></script>
+    <script src="/script.js?v=28"></script>
+</body>
+</html>

@@ -128,11 +128,17 @@ const AppConfigFallback = (function () {
     // `tiers` (optional) is a ladder in VISITS for trades whose visit rhythm the
     // template ladder doesn't fit: the generic template puts silver at 50 visits,
     // which is four years of monthly haircuts. A niche with `tiers` also keeps all
-    // its curated rewards (no "cheaper than silver" filter). These three match the
-    // /loyalty-program/ landing pages, which quote the same visits and names.
+    // its curated rewards (no "cheaper than silver" filter). Every niche with tiers
+    // has a /loyalty-program/ landing page that quotes the same visits and names
+    // (tests/industry-pages.test.js checks it).
+    //
+    // `also` lists other industries the analysis returns for the same trade. On
+    // 2026-12-09 it labelled both landing-page samples for nail and hair salons
+    // "health", so the niche never applied and those visitors got the generic
+    // wellness app instead of the rewards the page lists.
     const NICHES = [
         // Nails: a fill or new set every 2-3 weeks, about 20 visits a year.
-        { key: 'nails', template: 'loyalty-points', industry: 'service', label: 'Nail',
+        { key: 'nails', template: 'loyalty-points', industry: 'service', also: ['health'], label: 'Nail',
           re: /\b(nail salon|nail bar|nail studio|nails|manicures?|pedicures?|mani-?pedi)\b/i,
           tiers: { names: ['First Set', 'Regular', 'Polished', 'Icon'], visits: [0, 8, 20, 40] },
           rewards: [
@@ -143,7 +149,7 @@ const AppConfigFallback = (function () {
           ] },
         // Barber: a cut every 3-5 weeks, about 12 visits a year. "10th cut free" is
         // the trade's own punch card, so the free haircut sits at 10 visits.
-        { key: 'barber', template: 'loyalty-points', industry: 'service', label: 'Barber',
+        { key: 'barber', template: 'loyalty-points', industry: 'service', also: ['health'], label: 'Barber',
           re: /\b(barbers?|barbershops?|barber shop)\b/i,
           tiers: { names: ['Fresh Cut', 'Regular', 'Sharp', 'Legend'], visits: [0, 6, 12, 24] },
           rewards: [
@@ -152,16 +158,21 @@ const AppConfigFallback = (function () {
             { name: 'Free Hot Towel Shave', description: 'The full hot towel treatment',       pointsCost: 80,  tierRequired: null },
             { name: 'Free Haircut',        description: 'Your usual cut, on the house',        pointsCost: 100, tierRequired: null }
           ] },
-        { key: 'salon', template: 'loyalty-points', industry: 'service', label: 'Salon',
+        // Hair salon: a cut or colour every 4-8 weeks, about 8 visits a year. A cut
+        // costs far more than a coffee, so the free one sits at 10 visits.
+        { key: 'salon', template: 'loyalty-points', industry: 'service', also: ['health'], label: 'Salon',
           re: /\b(hair salons?|salons?|hairdressers?|hair stylists?|blow ?dry bar|blowouts?)\b/i,
+          tiers: { names: ['New Client', 'Regular', 'Signature', 'Muse'], visits: [0, 4, 10, 20] },
           rewards: [
-            { name: 'Free Deep Conditioning', description: 'Added to your next appointment', pointsCost: 50,  tierRequired: null },
-            { name: 'Free Blowout',           description: 'A wash and blowout, on us',      pointsCost: 100, tierRequired: null },
-            { name: 'Free Gloss Treatment',   description: 'Shine and tone with any service', pointsCost: 150, tierRequired: null },
-            { name: 'Free Cut',               description: 'Your next cut, on the house',     pointsCost: 300, tierRequired: 'silver' }
+            { name: 'Free Deep Conditioning', description: 'Added to your next appointment', pointsCost: 30,  tierRequired: null },
+            { name: 'Free Blowout',           description: 'A wash and blowout, on us',      pointsCost: 50,  tierRequired: null },
+            { name: 'Free Gloss Treatment',   description: 'Shine and tone with any service', pointsCost: 70,  tierRequired: null },
+            { name: 'Free Cut',               description: 'Your next cut, on the house',     pointsCost: 100, tierRequired: 'silver' }
           ] },
+        // Bakery: regulars come in once to three times a week, 50-150 visits a year.
         { key: 'bakery', template: 'loyalty-points', industry: 'food', label: 'Bakery',
           re: /\b(bakery|bakeries|bake shop|bakeshop|patisserie|p\u00e2tisserie|boulangerie|donuts?|doughnuts?|cupcakes?)\b/i,
+          tiers: { names: ['First Bite', 'Regular', 'Daily Bread', 'Baker\u2019s Dozen'], visits: [0, 20, 60, 150] },
           rewards: [
             { name: 'Free Cookie',           description: 'Any cookie from the counter',     pointsCost: 50,  tierRequired: null },
             { name: 'Free Coffee and Pastry', description: 'Any pastry with a regular coffee', pointsCost: 100, tierRequired: null },
@@ -196,13 +207,16 @@ const AppConfigFallback = (function () {
             { name: 'Free Coaching Session',  description: 'One session with a trainer',  pointsCost: 200, tierRequired: null },
             { name: 'A Month On Us',          description: 'One month of membership free', pointsCost: 450, tierRequired: 'silver' }
           ] },
+        // Car wash: every 2-4 weeks, more after storms and in road-salt season,
+        // about 15-20 visits a year. "10th wash free" is the trade's own punch card.
         { key: 'carwash', template: 'loyalty-points', industry: 'service', label: 'Wash',
           re: /\b(car ?wash(?:es)?|auto detail(?:ing|er)?|car detail(?:ing|er)?|detailing)\b/i,
+          tiers: { names: ['First Rinse', 'Regular', 'Spotless', 'Showroom'], visits: [0, 6, 15, 30] },
           rewards: [
-            { name: 'Free Tire Shine',      description: 'Added to any wash',            pointsCost: 50,  tierRequired: null },
-            { name: 'Free Interior Vacuum', description: 'Full vacuum with your wash',   pointsCost: 100, tierRequired: null },
-            { name: 'Free Basic Wash',      description: 'Your next exterior wash, free', pointsCost: 150, tierRequired: null },
-            { name: 'Free Full Detail',     description: 'Inside and out, on us',         pointsCost: 400, tierRequired: 'silver' }
+            { name: 'Free Tire Shine',      description: 'Added to any wash',            pointsCost: 30,  tierRequired: null },
+            { name: 'Free Interior Vacuum', description: 'Full vacuum with your wash',   pointsCost: 50,  tierRequired: null },
+            { name: 'Free Basic Wash',      description: 'Your next exterior wash, free', pointsCost: 100, tierRequired: null },
+            { name: 'Free Full Detail',     description: 'Inside and out, on us',         pointsCost: 250, tierRequired: 'silver' }
           ] }
     ];
 
@@ -381,7 +395,7 @@ const AppConfigFallback = (function () {
             const niche = detectNiche(opts.prompt);
             let industry = normalizeIndustry(opts.industry);
             if (industry === 'other' && niche) industry = niche.industry;
-            const nicheFits = !!(niche && niche.industry === industry);
+            const nicheFits = !!(niche && (niche.industry === industry || (niche.also || []).includes(industry)));
             const palette = INDUSTRY_PALETTE[industry];
             const template = pickTemplate(opts.prompt, industry, nicheFits ? niche.template : null);
             const tSettings = (template && template.settings) || {};

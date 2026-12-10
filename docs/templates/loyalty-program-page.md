@@ -1,7 +1,7 @@
 # Industry landing page: `/loyalty-program/<industry>`
 
-Pilots (2026-11-22): `coffee-shop`, `barbershop`, `nail-salon`. Judge them on 4 weeks of Search Console data
-before adding more. Each page is hand-edited: Google's scaled-content policy penalises pages that differ only
+Pilots (2026-11-22): `coffee-shop`, `barbershop`, `nail-salon`. Round 2 (2026-12-09): `hair-salon`, `bakery`,
+`car-wash`, plus two root pages on the same shell, `/digital-punch-card` and `/how-to-make-a-loyalty-app`. Each page is hand-edited: Google's scaled-content policy penalises pages that differ only
 by a swapped noun, so every section has to say something true and specific about that trade.
 
 ## Adding a page
@@ -21,13 +21,19 @@ by a swapped noun, so every section has to say something true and specific about
 4. **Numbers must match the generator.** The rewards and tier ladder on the page are the niche's `rewards`
    and `tiers` in `app/app-config-fallback.js` (NICHES). Add or update the niche first, then quote it. A
    visitor who presses "Build my loyalty app" must get the app the page described.
+   The live analysis supplies the industry, and the niche only applies when that industry matches. Run the
+   sample through `analyze-business-signup` once: if it returns something other than the niche's `industry`
+   (nail and hair salons come back "health"), add it to the niche's `also`, and put it in `PAGES` as `ai`.
 5. `netlify.toml`: add a `/loyalty-program/<slug>` → `.html` status-200 block next to the others (above the
-   `/*` → 404 catch-all). `sitemap.xml`: add the clean URL.
+   `/*` → 404 catch-all). Add the clean URL to `staticPages` in `scripts/generate-sitemap.mjs` (the build
+   regenerates `sitemap.xml` from it), then run `node scripts/generate-sitemap.mjs`.
 6. `tests/industry-pages.test.js`: add the slug to `PAGES`. Run `npx vitest run`.
 7. Check it at 390px and 1280px wide, then submit the URL in Search Console (URL Inspection → Request indexing).
 
 ## Rules
 
+- Only claim what the product does. Check-in never multiplies points (no "double points"), birthday
+  messages go out on the day, and Royalty does not link payment cards.
 - No invented statistics, testimonials or customer names presented as real. The sample business names in the
   generator box are examples and read as such.
 - No gradients (CLAUDE.md rule 8). Body text uses `--color-text` / `--color-text-secondary` only.

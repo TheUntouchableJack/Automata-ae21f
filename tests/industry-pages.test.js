@@ -3,13 +3,22 @@ import fs from 'node:fs'
 import path from 'node:path'
 import vm from 'node:vm'
 
-// /loyalty-program/<industry> landing pages (2026-11-22 pilots). How to add one:
+// /loyalty-program/<industry> landing pages (2026-11-22 pilots, 2026-12-09 round 2). How to add one:
 // docs/templates/loyalty-program-page.md. Add the slug here too.
+// `ai` is the industry the live signup analysis returned for the page's own sample on 2026-12-09.
+// The generator gets that industry, not '', whenever the AI is up: nail-salon's sample came back
+// "health", which used to drop the niche and build a generic wellness app.
 const PAGES = [
-  { slug: 'coffee-shop', niche: 'coffee' },
-  { slug: 'barbershop', niche: 'barber' },
-  { slug: 'nail-salon', niche: 'nails' },
+  { slug: 'coffee-shop', niche: 'coffee', ai: 'food' },
+  { slug: 'barbershop', niche: 'barber', ai: 'service' },
+  { slug: 'nail-salon', niche: 'nails', ai: 'health' },
+  { slug: 'hair-salon', niche: 'salon', ai: 'health' },
+  { slug: 'bakery', niche: 'bakery', ai: 'food' },
+  { slug: 'car-wash', niche: 'carwash', ai: 'service' },
 ]
+
+// The two search pages at the root (2026-12-09): same shell, head rules and generator, no niche.
+const ROOT_PAGES = ['digital-punch-card', 'how-to-make-a-loyalty-app']
 
 const root = path.resolve(__dirname, '..')
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8')
@@ -29,38 +38,67 @@ function parse(slug) {
   return doc
 }
 
-describe.each(PAGES)('/loyalty-program/$slug', ({ slug, niche }) => {
+const parseFile = (f) => new DOMParser().parseFromString(read(f), 'text/html')
+
+// The visible FAQ and the FAQPage JSON-LD, question and answer, word for word.
+function expectFaqMatches(doc, url) {
+  const blocks = [...doc.querySelectorAll('script[type="application/ld+json"]')].map(s => JSON.parse(s.textContent))
+  const faq = blocks.find(b => b['@type'] === 'FAQPage')
+  expect(faq, 'no FAQPage block').toBeTruthy()
+  expect(faq.url).toBe(url)
+  const visible = [...doc.querySelectorAll('.industry-faq h3')].map(h => ({
+    q: h.textContent.trim(),
+    a: h.nextElementSibling.textContent.trim(),
+  }))
+  expect(faq.mainEntity.map(q => q.name)).toEqual(visible.map(v => v.q))
+  expect(faq.mainEntity.map(q => q.acceptedAnswer.text)).toEqual(visible.map(v => v.a))
+  expect(visible.length).toBeGreaterThanOrEqual(3)
+  for (const q of faq.mainEntity) expect(q.acceptedAnswer.text.length).toBeGreaterThan(60)
+  const crumbs = blocks.find(b => b['@type'] === 'BreadcrumbList')
+  expect(crumbs.itemListElement.at(-1).item).toBe(url)
+}
+
+function expectHead(doc, url) {
+  expect(doc.querySelectorAll('h1')).toHaveLength(1)
+  const title = doc.querySelector('title').textContent
+  expect(title.length, title).toBeLessThanOrEqual(60)
+  const desc = doc.querySelector('meta[name="description"]').getAttribute('content')
+  expect(desc.length, desc).toBeLessThanOrEqual(155)
+  expect(desc.length).toBeGreaterThan(80)
+  expect(doc.querySelector('link[rel="canonical"]').getAttribute('href')).toBe(url)
+  expect(doc.querySelector('meta[property="og:url"]').getAttribute('content')).toBe(url)
+}
+
+function expectNoSkippedHeadings(doc) {
+  const levels = [...doc.querySelectorAll('main h1, main h2, main h3, main h4')].map(h => Number(h.tagName[1]))
+  for (let i = 1; i < levels.length; i++) {
+    expect(levels[i] - levels[i - 1], `h${levels[i - 1]} -> h${levels[i]}`).toBeLessThanOrEqual(1)
+  }
+}
+
+function expectRouted(path, file) {
+  const toml = read('netlify.toml')
+  const rule = toml.indexOf(`from = "${path}"\n`)
+  expect(rule, path).toBeGreaterThan(-1)
+  expect(toml.slice(rule, rule + 120)).toContain(`to = "${file}"`)
+  expect(rule).toBeLessThan(toml.indexOf('from = "/*"\n  to = "/404.html"'))
+  expect(read('sitemap.xml')).toContain(`<loc>https://royaltyapp.ai${path}</loc>`)
+  expect(read('scripts/generate-sitemap.mjs')).toContain(`loc: '${path}'`)
+}
+
+describe.each(PAGES)('/loyalty-program/$slug', ({ slug, niche, ai }) => {
   const url = `https://royaltyapp.ai/loyalty-program/${slug}`
 
   it('has one H1, a short title and description, and a clean canonical', () => {
-    const doc = parse(slug)
-    expect(doc.querySelectorAll('h1')).toHaveLength(1)
-    const title = doc.querySelector('title').textContent
-    expect(title.length, title).toBeLessThanOrEqual(60)
-    const desc = doc.querySelector('meta[name="description"]').getAttribute('content')
-    expect(desc.length, desc).toBeLessThanOrEqual(155)
-    expect(desc.length).toBeGreaterThan(80)
-    expect(doc.querySelector('link[rel="canonical"]').getAttribute('href')).toBe(url)
-    expect(doc.querySelector('meta[property="og:url"]').getAttribute('content')).toBe(url)
+    expectHead(parse(slug), url)
   })
 
   it('headings never skip a level', () => {
-    const levels = [...parse(slug).querySelectorAll('main h1, main h2, main h3, main h4')].map(h => Number(h.tagName[1]))
-    for (let i = 1; i < levels.length; i++) {
-      expect(levels[i] - levels[i - 1], `h${levels[i - 1]} -> h${levels[i]}`).toBeLessThanOrEqual(1)
-    }
+    expectNoSkippedHeadings(parse(slug))
   })
 
   it('FAQPage JSON-LD parses and matches the visible FAQ word for word', () => {
-    const doc = parse(slug)
-    const blocks = [...doc.querySelectorAll('script[type="application/ld+json"]')].map(s => JSON.parse(s.textContent))
-    const faq = blocks.find(b => b['@type'] === 'FAQPage')
-    expect(faq, 'no FAQPage block').toBeTruthy()
-    expect(faq.url).toBe(url)
-    const visible = [...doc.querySelectorAll('.industry-faq h3')].map(h => h.textContent.trim())
-    expect(faq.mainEntity.map(q => q.name)).toEqual(visible)
-    expect(visible.length).toBeGreaterThanOrEqual(3)
-    for (const q of faq.mainEntity) expect(q.acceptedAnswer.text.length).toBeGreaterThan(60)
+    expectFaqMatches(parse(slug), url)
   })
 
   it('the generator form sends a capped, attributed prompt to the homepage hero', () => {
@@ -77,10 +115,10 @@ describe.each(PAGES)('/loyalty-program/$slug', ({ slug, niche }) => {
     expect(AppConfigFallback.detectNiche(ta.textContent).key).toBe(niche)
   })
 
-  it('quotes the same rewards the generator builds from its sample', () => {
+  it.each(['', ai])('quotes the same rewards the generator builds from its sample (AI industry %j)', (industry) => {
     const doc = parse(slug)
     const sample = doc.querySelector('textarea[name="prompt"]').textContent
-    const cfg = AppConfigFallback.build({ prompt: sample, industry: '', businessName: AppConfigFallback.guessName(sample) })
+    const cfg = AppConfigFallback.build({ prompt: sample, industry, businessName: AppConfigFallback.guessName(sample) })
     const onPage = [...doc.querySelectorAll('.reward-ladder .reward-name')].map(n => n.textContent.trim())
     const cost = [...doc.querySelectorAll('.reward-ladder .reward-cost')].map(n => n.textContent)
     expect(onPage.length).toBeGreaterThanOrEqual(4)
@@ -94,15 +132,13 @@ describe.each(PAGES)('/loyalty-program/$slug', ({ slug, niche }) => {
     expect(tierNames).toEqual(cfg.tiers.map(t => t.name))
   })
 
-  it('is routed, listed in the sitemap, and linked from the other pilots', () => {
-    const toml = read('netlify.toml')
-    const rule = toml.indexOf(`from = "/loyalty-program/${slug}"`)
-    expect(rule).toBeGreaterThan(-1)
-    expect(toml.slice(rule, rule + 120)).toContain(`to = "/loyalty-program/${slug}.html"`)
-    expect(rule).toBeLessThan(toml.indexOf('from = "/*"\n  to = "/404.html"'))
-    expect(read('sitemap.xml')).toContain(`<loc>${url}</loc>`)
+  it('is routed, listed in the sitemap, and linked from the other industry pages and both root pages', () => {
+    expectRouted(`/loyalty-program/${slug}`, `/loyalty-program/${slug}.html`)
     for (const other of PAGES.filter(p => p.slug !== slug)) {
       expect(parse(other.slug).querySelector(`.industry-more a[href="/loyalty-program/${slug}"]`), other.slug).toBeTruthy()
+    }
+    for (const root of ROOT_PAGES) {
+      expect(parseFile(`${root}.html`).querySelector(`.industry-more a[href="/loyalty-program/${slug}"]`), root).toBeTruthy()
     }
   })
 
@@ -113,6 +149,54 @@ describe.each(PAGES)('/loyalty-program/$slug', ({ slug, niche }) => {
     }
     expect(html).not.toMatch(/gradient\(/)
     expect(read('loyalty-program/industry.css')).not.toMatch(/gradient\(/)
+  })
+})
+
+describe.each(ROOT_PAGES)('/%s', (slug) => {
+  const url = `https://royaltyapp.ai/${slug}`
+  const doc = () => parseFile(`${slug}.html`)
+
+  it('follows the head rules', () => {
+    expectHead(doc(), url)
+    expectNoSkippedHeadings(doc())
+  })
+
+  it('FAQPage JSON-LD matches the visible FAQ word for word', () => {
+    expectFaqMatches(doc(), url)
+  })
+
+  it('has the generator form, attributed to this page', () => {
+    const form = doc().querySelector('form.industry-generator')
+    expect(form.getAttribute('action')).toBe('/')
+    expect(form.getAttribute('method')).toBe('get')
+    const ta = form.querySelector('textarea[name="prompt"]')
+    expect(ta.getAttribute('maxlength')).toBe('500')
+    expect(form.querySelector('input[type="hidden"][name="from"]').value).toBe(slug)
+    expect(AppConfigFallback.guessName(ta.textContent)).not.toBe('')
+    // A generic sample: no trade keyword pulls in a niche's rewards by accident
+    // ("grooming salon" once read as a hair salon).
+    expect(AppConfigFallback.detectNiche(ta.textContent)).toBeNull()
+  })
+
+  it('is routed, in the sitemap, and linked from every industry page', () => {
+    expectRouted(`/${slug}`, `/${slug}.html`)
+    for (const p of PAGES) {
+      expect(parse(p.slug).querySelector(`.industry-more a[href="/${slug}"]`), p.slug).toBeTruthy()
+    }
+  })
+
+  it('claims only what the product does', () => {
+    const text = doc().querySelector('main').textContent.toLowerCase()
+    // Royalty never links payment cards: a sentence that names both must be a denial.
+    expect(text).not.toMatch(/card-linked/)
+    for (const sentence of text.split(/(?<=[.?!])\s+/)) {
+      if (sentence.includes('royalty') && sentence.includes('payment card')) {
+        expect(sentence, sentence).toMatch(/royalty (?:doesn.t|does not|never|can.t|won.t) link/)
+      }
+    }
+    expect(text).not.toMatch(/double points/)
+    for (const s of doc().querySelectorAll('script[src]')) expect(s.getAttribute('src').startsWith('/')).toBe(true)
+    expect(read(`${slug}.html`)).not.toMatch(/gradient\(/)
   })
 })
 

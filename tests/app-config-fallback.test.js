@@ -197,6 +197,22 @@ describe('AppConfigFallback niches (AI analysis unavailable)', () => {
     expect(cfg.rewards.find(r => r.name === 'Free House Coffee').pointsCost).toBe(10)
   })
 
+  // 2026-12-09: the live analysis labels nail and hair salons "health". The niche must still apply.
+  it.each([
+    ['I run a nail salon called Polished Studio', 'Free Gel Upgrade'],
+    ['I run a hair salon called Willow and Thread', 'Free Blowout'],
+    ['I run a barbershop called Fade Factory', 'Free Haircut'],
+  ])('%s still gets its trade rewards when the AI says health', (prompt, reward) => {
+    const cfg = AppConfigFallback.build({ prompt, industry: 'health', businessName: '' })
+    expect(cfg.rewards.map(r => r.name)).toContain(reward)
+    expect(cfg.templateId).toBe('loyalty-points')
+  })
+
+  it('the health alias does not pull a salon niche into retail', () => {
+    const cfg = AppConfigFallback.build({ prompt: 'we sell nail polish and salon supplies online', industry: 'retail', businessName: '' })
+    expect(cfg.rewards.map(r => r.name)).not.toContain('Free Gel Upgrade')
+  })
+
   it('a niche the AI disagrees with does not override the AI industry', () => {
     // The analysis says retail; the word "coffee" alone must not turn it into a cafe.
     const cfg = AppConfigFallback.build({ prompt: 'we sell coffee machines', industry: 'retail', businessName: 'Brew Supply' })

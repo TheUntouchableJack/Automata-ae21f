@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Industry landing page. How to add one: docs/templates/loyalty-program-page.md.
+         Hand-edited: the reward and tier numbers match the "bakery" niche in
+         app/app-config-fallback.js, so the app the generator builds agrees with this page. -->
+    <title>Bakery Loyalty Program Ideas: Rewards, Tiers and Tips</title>
+    <meta name="description" content="Bakery loyalty program ideas priced in visits: a free cookie on the 5th, coffee and a pastry on the 10th, a free loaf, tiers and holiday preorder tips.">
+    <link rel="canonical" href="https://royaltyapp.ai/loyalty-program/bakery">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://royaltyapp.ai/loyalty-program/bakery">
+    <meta property="og:title" content="Bakery Loyalty Program Ideas: Rewards, Tiers and Tips">
+    <meta property="og:description" content="Rewards priced in visits for bread and pastry regulars, a tier ladder for the people you see every week, and how to use it for holiday orders.">
+    <meta property="og:image" content="https://royaltyapp.ai/og-image.png">
+    <meta property="og:site_name" content="Royalty">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Bakery Loyalty Program Ideas: Rewards, Tiers and Tips">
+    <meta name="twitter:description" content="Rewards priced in visits for bread and pastry regulars, a tier ladder for the people you see every week, and how to use it for holiday orders.">
+    <meta name="twitter:image" content="https://royaltyapp.ai/og-image.png">
+
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "url": "https://royaltyapp.ai/loyalty-program/bakery",
+    "mainEntity": [
+        {
+            "@type": "Question",
+            "name": "What is a good loyalty program for a bakery?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "A visit-based punch card that rewards early, with a free cookie around the 5th visit and coffee and a pastry on the 10th, then bigger rewards such as a free loaf and a half-dozen for long-time regulars. Add a birthday treat and a win-back message for regulars who stop coming in."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "What rewards should a bakery offer?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Rewards made from what you already bake cost you the least: a cookie, a pastry with coffee, a loaf from the day’s bake, a free half-dozen. They also put new things in customers’ hands, which is how a croissant buyer becomes a sourdough buyer too."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "Should a bakery count visits or dollars spent?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Usually visits. A plain loaf and a box of pastries are both a reason to come in, and counting visits rewards the habit. If a large share of your sales are celebration cakes, those customers come rarely and spend a lot, so treat them with a thank-you rather than points."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "How do customers join a bakery loyalty program?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "They point their phone camera at the QR code by the register and your bakery’s loyalty app opens in the browser. A first name, an email and the one-time code Royalty emails them is all it takes, and their first visit counts straight away. Nothing to download."
+            }
+        }
+    ]
+}
+    </script>
+
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+        {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://royaltyapp.ai/"
+        },
+        {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Bakeries loyalty program",
+            "item": "https://royaltyapp.ai/loyalty-program/bakery"
+        }
+    ]
+}
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css?v=21">
+    <link rel="stylesheet" href="/i18n/i18n.css">
+    <link rel="stylesheet" href="/loyalty-program/industry.css?v=3">
+
+    <!-- Analytics: PostHog via the first-party /ingest proxy (netlify.toml).
+         Cookieless on public pages, so there is no consent banner. See js/analytics.js. -->
+    <script src="/js/analytics-config.js?v=1" defer></script>
+    <script src="/js/notrack.js?v=1" defer></script>
+    <script src="/js/analytics.js?v=2" defer></script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container nav-container">
+            <a href="/" class="logo">
+                <img src="/logo.svg" alt="Royalty" class="logo-icon">
+                <span class="logo-text">Royalty</span>
+            </a>
+            <div class="nav-links">
+                <a href="/#features" data-i18n="nav.features">Features</a>
+                <a href="/pricing.html" data-i18n="nav.pricing">Pricing</a>
+                <a href="/estimate.html" data-i18n="nav.customBuilds">Custom Apps</a>
+                <a href="/roadmap" data-i18n="nav.roadmap">Roadmap</a>
+                <a href="/blog/" data-i18n="nav.blog">Blog</a>
+            </div>
+            <div class="nav-cta">
+                <a href="/app/login.html" class="btn btn-secondary" data-i18n="nav.login">Log In</a>
+                <a href="/#cta" class="btn btn-primary" data-i18n="nav.joinWaitlist">Get Started</a>
+                <!-- Language Selector -->
+                <div class="lang-selector">
+                    <button class="lang-selector-btn" type="button" aria-label="Change language">
+                        <span class="lang-selector-current">EN</span>
+                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                            <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <div class="lang-dropdown">
+                        <a href="#" class="lang-option active" data-lang="en">EN</a>
+                        <a href="#" class="lang-option" data-lang="es">ES</a>
+                        <a href="#" class="lang-option" data-lang="fr">FR</a>
+                        <a href="#" class="lang-option" data-lang="de">DE</a>
+                        <a href="#" class="lang-option" data-lang="it">IT</a>
+                        <a href="#" class="lang-option" data-lang="pt">PT</a>
+                        <a href="#" class="lang-option" data-lang="zh">ZH</a>
+                        <a href="#" class="lang-option" data-lang="ar">AR</a>
+                    </div>
+                </div>
+            </div>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Mobile Menu Drawer -->
+    <div class="mobile-menu-overlay" id="mobile-menu-overlay" aria-hidden="true"></div>
+    <div class="mobile-menu-drawer" id="mobile-menu-drawer" role="dialog" aria-modal="true" aria-label="Navigation menu" aria-hidden="true">
+        <div class="mobile-menu-header">
+            <a href="/" class="logo">
+                <img src="/logo.svg" alt="Royalty" class="logo-icon">
+                <span class="logo-text">Royalty</span>
+            </a>
+            <button class="mobile-menu-close" aria-label="Close menu">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </div>
+        <nav class="mobile-menu-nav">
+            <a href="/" class="mobile-menu-link" data-i18n="nav.home">Home</a>
+            <a href="/#features" class="mobile-menu-link" data-i18n="nav.features">Features</a>
+            <a href="/pricing.html" class="mobile-menu-link" data-i18n="nav.pricing">Pricing</a>
+            <a href="/estimate.html" class="mobile-menu-link" data-i18n="nav.customBuilds">Custom Apps</a>
+            <a href="/blog/" class="mobile-menu-link" data-i18n="nav.blog">Blog</a>
+        </nav>
+        <div class="mobile-menu-cta">
+            <a href="/app/login.html" class="btn btn-secondary btn-block" data-i18n="nav.login">Log In</a>
+            <a href="/#cta" class="btn btn-primary btn-block" data-i18n="nav.joinWaitlist">Get Started</a>
+        </div>
+        <div class="mobile-menu-footer">
+            <div class="lang-selector mobile-lang-selector">
+                <button class="lang-selector-btn" type="button" aria-label="Change language">
+                    <span class="lang-selector-current">EN</span>
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                        <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+                <div class="lang-dropdown">
+                    <a href="#" class="lang-option active" data-lang="en">EN</a>
+                    <a href="#" class="lang-option" data-lang="es">ES</a>
+                    <a href="#" class="lang-option" data-lang="fr">FR</a>
+                    <a href="#" class="lang-option" data-lang="de">DE</a>
+                    <a href="#" class="lang-option" data-lang="it">IT</a>
+                    <a href="#" class="lang-option" data-lang="pt">PT</a>
+                    <a href="#" class="lang-option" data-lang="zh">ZH</a>
+                    <a href="#" class="lang-option" data-lang="ar">AR</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="industry">
+        <div class="container">
+            <article class="industry-inner">
+                <nav class="industry-crumbs" aria-label="Breadcrumb">
+                    <ol>
+                        <li><a href="/">Home</a></li>
+                        <li aria-current="page">Bakeries</li>
+                    </ol>
+                </nav>
+
+                <h1>Bakery loyalty program ideas for your bread and pastry regulars</h1>
+
+                <p class="industry-answer">
+                    Bakery regulars come in <strong>once to three times a week</strong> for a loaf, a morning pastry or the weekend box, so rewards can come quickly: a free cookie on the <strong>5th visit</strong>, coffee and a pastry on the <strong>10th</strong>, a loaf on the <strong>15th</strong>, and a free half-dozen for the people you know by name.
+                </p>
+
+                <!-- The generator, pre-filled. A plain GET form so it works without
+                     JavaScript: the homepage reads ?prompt= into the hero textarea
+                     (script.js, HERO_URL_PROMPT) and ?from= attributes the visit. -->
+                <section class="industry-build" id="build" aria-labelledby="build-heading">
+                    <h2 id="build-heading">See your bakery&#x27;s loyalty app</h2>
+                    <p>Royalty builds the whole program, with rewards, tiers and the follow-up messages, from one description. You see the finished app before you sign up.</p>
+                    <form class="industry-generator" action="/" method="get" data-industry="bakery">
+                        <label for="industry-prompt">Describe your bakery</label>
+                        <textarea id="industry-prompt" name="prompt" rows="4" maxlength="500">I run a neighborhood bakery called Rise and Crumb. Regulars come in a couple of times a week for bread and morning pastries, and I want to reward them and bring back people who drift away.</textarea>
+                        <input type="hidden" name="from" value="industry-bakery">
+                        <p class="industry-build-hint">Change the name and details to yours, or keep the example to see how it works.</p>
+                        <button type="submit" class="btn btn-primary btn-large">Build my loyalty app, free</button>
+                    </form>
+                </section>
+
+                <h2>Which bakeries this suits</h2>
+                <p>It suits a neighborhood bakery, patisserie, bake shop or donut shop with a counter and a regular crowd. The numbers assume someone who stops in <strong>once to three times a week</strong>, which is 50 to 150 visits a year: the Saturday sourdough buyer, the commuter who grabs a croissant on the way in, the parent picking up cookies after school.</p>
+                <p>Bakeries have a problem most shops don’t: whatever isn’t sold today is waste, and the busiest days of the year are holidays you bake for weeks in advance. A program gives you a direct line to the people who already love your bread, so you can tell them about a new bake or a preorder list without paying for ads.</p>
+
+                <h2>Bakery rewards, priced in visits</h2>
+                <p>Every visit earns <strong>10 points</strong> in a Royalty bakery program, so 50 points means five visits. Joining adds a welcome bonus, which puts the first cookie only a couple of visits away.</p>
+                <ol class="reward-ladder">
+                    <li>
+                        <span class="reward-name">Free Cookie</span>
+                        <span class="reward-cost">5 visits · 50 points</span>
+                        <p class="reward-why">Cheap to give and quick to reach. It is the reward that teaches a new customer to scan every time they come in.</p>
+                    </li>
+                    <li>
+                        <span class="reward-name">Free Coffee and Pastry</span>
+                        <span class="reward-cost">10 visits · 100 points</span>
+                        <p class="reward-why">Any pastry with a regular coffee. It turns a bread-only customer into a breakfast one, which is often the habit that sticks.</p>
+                    </li>
+                    <li>
+                        <span class="reward-name">Free Loaf</span>
+                        <span class="reward-cost">15 visits · 150 points</span>
+                        <p class="reward-why">Any bread from today’s bake. People choosing a free loaf from the shelf often pick one they have never paid for, and come back for it.</p>
+                    </li>
+                    <li>
+                        <span class="reward-name">Half-Dozen on Us</span>
+                        <span class="reward-cost">30 visits · 300 points, Regular tier and up</span>
+                        <p class="reward-why">Six of their favorites, free. It is the box they carry into the office or to a family lunch, with your name on the lid.</p>
+                    </li>
+                    <li>
+                        <span class="reward-name">Birthday treat</span>
+                        <span class="reward-cost">no points needed</span>
+                        <p class="reward-why">A cupcake or a slice of cake on their birthday. The app sends the offer automatically on the day.</p>
+                    </li>
+                </ol>
+
+                <h2>A tier ladder for twice-a-week regulars</h2>
+                <p>Regulars at a bakery climb fast. At two visits a week, these steps take from a couple of months to a year and a half:</p>
+                <div class="tier-ladder">
+                    <div class="tier-card">
+                        <h3>First Bite</h3>
+                        <p class="tier-when">From the first visit</p>
+                        <p>Every loaf and pastry counts toward the first cookie.</p>
+                    </div>
+                    <div class="tier-card">
+                        <h3>Regular</h3>
+                        <p class="tier-when">20 visits, about 10 weeks</p>
+                        <p>Unlocks the half-dozen, and a heads-up before a new bake goes on the shelf.</p>
+                    </div>
+                    <div class="tier-card">
+                        <h3>Daily Bread</h3>
+                        <p class="tier-when">60 visits, about 7 months</p>
+                        <p>Hold their loaf: let them reserve the bread that usually sells out by noon.</p>
+                    </div>
+                    <div class="tier-card">
+                        <h3>Baker’s Dozen</h3>
+                        <p class="tier-when">150 visits, about 18 months</p>
+                        <p>Thirteen for the price of twelve whenever they order a dozen, as the name promises.</p>
+                    </div>
+                </div>
+                <p>Pick perks that use what you already bake, and swap them as the menu changes with the seasons.</p>
+
+                <h2>Making it work behind the counter</h2>
+                <h3>Keep the QR code where orders are boxed</h3>
+                <p>While you slice a loaf or fill a box, the customer stands at the counter with nothing to do. A code on the counter where you pack orders gets scanned in that minute, rather than forgotten on the way out the door.</p>
+                <h3>Open holiday preorders to members first</h3>
+                <p>Thanksgiving pies, holiday cookie boxes and king cakes sell out on the days that matter most. Send members the order list a few days before you post it anywhere else. It rewards the regulars and gives you a head count before you buy flour and butter.</p>
+                <h3>Win back regulars after four weeks</h3>
+                <p>Someone who came in every week and hasn’t been back in a month has usually found bread closer to home or work. A short note with a free coffee and pastry on their next visit costs you one pastry.</p>
+                <h3>Use the birthday treat to mention cake orders</h3>
+                <p>The birthday message arrives on the day, too late for their own cake. It is the right moment to say you bake to order, so the next celebration in their family starts with a call to you.</p>
+
+                <section class="industry-faq" aria-labelledby="faq-heading">
+                    <h2 id="faq-heading">Bakers ask</h2>
+                    <h3>What is a good loyalty program for a bakery?</h3>
+                    <p>A visit-based punch card that rewards early, with a free cookie around the 5th visit and coffee and a pastry on the 10th, then bigger rewards such as a free loaf and a half-dozen for long-time regulars. Add a birthday treat and a win-back message for regulars who stop coming in.</p>
+                    <h3>What rewards should a bakery offer?</h3>
+                    <p>Rewards made from what you already bake cost you the least: a cookie, a pastry with coffee, a loaf from the day’s bake, a free half-dozen. They also put new things in customers’ hands, which is how a croissant buyer becomes a sourdough buyer too.</p>
+                    <h3>Should a bakery count visits or dollars spent?</h3>
+                    <p>Usually visits. A plain loaf and a box of pastries are both a reason to come in, and counting visits rewards the habit. If a large share of your sales are celebration cakes, those customers come rarely and spend a lot, so treat them with a thank-you rather than points.</p>
+                    <h3>How do customers join a bakery loyalty program?</h3>
+                    <p>They point their phone camera at the QR code by the register and your bakery’s loyalty app opens in the browser. A first name, an email and the one-time code Royalty emails them is all it takes, and their first visit counts straight away. Nothing to download.</p>
+                </section>
+
+                <p class="industry-end-cta">
+                    <a href="#build" class="btn btn-primary btn-large">Build my loyalty app, free</a>
+                </p>
+
+                <section class="industry-more" aria-labelledby="more-heading">
+                    <h2 id="more-heading">Loyalty programs for other businesses</h2>
+                    <ul>
+                    <li><a href="/loyalty-program/coffee-shop">Coffee shop loyalty program ideas</a></li>
+                    <li><a href="/loyalty-program/barbershop">Barbershop loyalty program ideas</a></li>
+                    <li><a href="/loyalty-program/nail-salon">Nail salon loyalty program ideas</a></li>
+                    <li><a href="/loyalty-program/hair-salon">Hair salon loyalty program ideas</a></li>
+                    <li><a href="/loyalty-program/car-wash">Car wash loyalty program ideas</a></li>
+                    </ul>
+                    <p>Or see how a <a href="/digital-punch-card">digital punch card</a> works without an app, read <a href="/how-to-make-a-loyalty-app">how to make a loyalty app</a> or <a href="/royalty-vs-loyalty.html">what a loyalty program actually is</a>, see <a href="/automations/">the automations that run it</a>, or check <a href="/pricing.html">what it costs</a>.</p>
+                </section>
+            </article>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <a href="/" class="logo">
+                        <img src="/logo.svg" alt="Royalty" class="logo-icon">
+                        <span class="logo-text">Royalty</span>
+                    </a>
+                    <p data-i18n="footer.tagline">AI that builds and runs your loyalty program.</p>
+                </div>
+                <div class="footer-links">
+                    <div class="footer-column">
+                        <h4 data-i18n="footer.product">Product</h4>
+                        <a href="/#features" data-i18n="footer.features">Features</a>
+                        <a href="/pricing.html" data-i18n="nav.pricing">Pricing</a>
+                    </div>
+                    <div class="footer-column">
+                        <h4 data-i18n="footer.company">Company</h4>
+                        <a href="/about.html" data-i18n="footer.about">About</a>
+                        <a href="/blog/" data-i18n="nav.blog">Blog</a>
+                        <a href="/contact" data-i18n="footer.contact">Contact</a>
+                    </div>
+                    <div class="footer-column">
+                        <h4 data-i18n="footer.legal">Legal</h4>
+                        <a href="/privacy" data-i18n="footer.privacy">Privacy</a>
+                        <a href="/terms" data-i18n="footer.terms">Terms</a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p data-i18n="footer.copyright">&copy; 2026 Royalty. All rights reserved.</p>
+                <!-- Footer Language Selector -->
+                <div class="lang-selector compact">
+                    <button class="lang-selector-btn" type="button" aria-label="Change language">
+                        <span class="lang-selector-current">EN</span>
+                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                            <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <div class="lang-dropdown">
+                        <a href="#" class="lang-option active" data-lang="en">EN</a>
+                        <a href="#" class="lang-option" data-lang="es">ES</a>
+                        <a href="#" class="lang-option" data-lang="fr">FR</a>
+                        <a href="#" class="lang-option" data-lang="de">DE</a>
+                        <a href="#" class="lang-option" data-lang="it">IT</a>
+                        <a href="#" class="lang-option" data-lang="pt">PT</a>
+                        <a href="#" class="lang-option" data-lang="zh">ZH</a>
+                        <a href="#" class="lang-option" data-lang="ar">AR</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Best-effort click event; the reliable signal is ?from= on the homepage
+        // pageview and its hero_prompt_prefilled event, since this page unloads
+        // straight away.
+        document.querySelector('.industry-generator')?.addEventListener('submit', function () {
+            window.Analytics?.track('industry_page_cta', { industry: this.dataset.industry });
+        });
+    </script>
+    <script src="/i18n/i18n.js?v=14"></script>
+    <script src="/script.js?v=28"></script>
+</body>
+</html>

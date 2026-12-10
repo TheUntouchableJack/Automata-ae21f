@@ -231,8 +231,14 @@ function bylineText(article) {
     : `By ${article.author_name}`;
 }
 
+// " - Royalty Blog" is appended to every title, so a meta_title that already ends
+// in the brand ("... | Royalty") came out doubled. blog/blog.js does the same at runtime.
+function stripBrand(title) {
+  return String(title || '').replace(/\s*[|\-\u2013\u2014]\s*Royalty\s*$/i, '');
+}
+
 function buildPage(template, article) {
-  const title = article.meta_title || article.title;
+  const title = stripBrand(article.meta_title || article.title);
   const description = article.meta_description || excerpt(article.content);
   const url = `${SITE_URL}/blog/${article.slug}`;
   const image = article.og_image_url || `${SITE_URL}/og-image.png`;

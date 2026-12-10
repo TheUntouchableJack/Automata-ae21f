@@ -295,7 +295,9 @@ describe('4. a stored draft that fails isSane is rebuilt, not shown or committed
 
   it('the pages load the new scripts', () => {
     for (const f of ['app/signup.html', 'app/login.html', 'app/get-started.html', 'index.html']) {
-      expect(read(f), f).toContain('app-config-fallback.js?v=3"')
+      // v3 added isSane; any later version still has it.
+      const v = Number((read(f).match(/app-config-fallback\.js\?v=(\d+)"/) || [])[1])
+      expect(v, f).toBeGreaterThanOrEqual(3)
     }
     for (const f of ['app/signup.html', 'app/login.html', 'app/get-started.html']) {
       expect(read(f), f).toContain('onboarding-save.js?v=4"')

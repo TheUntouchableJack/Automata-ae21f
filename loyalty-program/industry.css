@@ -74,11 +74,12 @@
     padding: 22px 26px;
     margin-bottom: 32px;
 }
-.industry ul.industry-list {
+/* Bullet or numbered list in the body text (ul or ol). */
+.industry .industry-list {
     padding-left: 22px;
     margin: 12px 0 20px;
 }
-.industry ul.industry-list li {
+.industry .industry-list li {
     margin-bottom: 8px;
 }
 
